@@ -10,3 +10,10 @@ services:
       GRE_AI_MODEL: ${GRE_AI_MODEL:-}
       GRE_AI_API_KEY: ${GRE_AI_API_KEY:-}
       GRE_TUTOR_ACCESS_TOKEN: ${GRE_TUTOR_ACCESS_TOKEN:-}
+      # Optional free Turso database for progress sync; without these, progress is kept in the progress volume.
+      TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:-}
+      TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
+    volumes:
+      - progress:/data
+volumes:
+  progress:

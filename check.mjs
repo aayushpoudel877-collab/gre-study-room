@@ -9,14 +9,15 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js')];
+const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','classic-reading.js','learner-model.js',
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'games.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
-  document:{querySelector:()=>({})},
+  document:{querySelector:()=>({}),documentElement:{dataset:{}},getElementById:()=>null},
   localStorage:{getItem:()=>null,setItem:()=>{}},
   window:{addEventListener:()=>{}},
+  setInterval:()=>0,clearInterval:()=>{},
   location:{protocol:'file:'}
 };
 vm.createContext(sandbox);
@@ -76,15 +77,15 @@ const checks = vm.runInContext(script.replace("go('Today');","") + `
   JSON.stringify({
     count:questions.length,
     uniqueIds:new Set(questions.map(q=>q.id)).size,
-    validKeys:questions.every(q=>q.type==='numeric'?asFraction(q.answer):q.key.length && q.key.every((answer,i)=>answer>=0 && answer<(q.blanks?.[i]||q.options).length)),
-    uniqueOptions:questions.every(q=>q.type==='numeric' || (q.blanks || [q.options]).every(options=>new Set(options).size===options.length)),
+    validKeys:questions.every(q=>q.type==='numeric'?asFraction(q.answer):q.key.length && q.key.every((answer,i)=>answer>=0 && answer<(q.blanks?.[i]||q.options||q.sentences).length)),
+    uniqueOptions:questions.every(q=>q.type==='numeric' || (q.blanks || [q.options||q.sentences]).every(options=>new Set(options).size===options.length)),
     repeated,distinct,hinted,
     recommended:recommended(),
     checks:[[2,0],[0],[0,1]].map(choice=>attempt(multiple,choice,false,Date.now(),'practice').correct)
   });
 `, sandbox);
 assert.deepEqual(JSON.parse(checks),{
-  count:141,uniqueIds:141,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
+  count:159,uniqueIds:159,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
 });
 
 const courseChecks=JSON.parse(vm.runInContext(`
@@ -256,6 +257,56 @@ const layoutChecks=JSON.parse(vm.runInContext(`
   });
 `,sandbox));
 assert.deepEqual(layoutChecks,{essayFirst:true,ordered:true,oneUnscored:true,distinctOrders:60,unscoredSize:12,unscoredQuant:true,unscoredFromPractice:true,routes:['high','low'],finished:true});
+const coachChecks=JSON.parse(vm.runInContext(`(()=>{
+  const blankMock=newAssessment('mock',[],100,0,['essay','v1','v2','q1','q2']);
+  let time=1000;
+  while(!blankMock.finished){ startSection(blankMock,time); const section=blankMock.sections[blankMock.current]; finishSection(blankMock,section.deadline+1000); time=section.deadline+5000; }
+  const debrief=mockDebrief(blankMock);
+  const rushed=Array.from({length:12},(_,i)=>({id:'r'+i,topic:'percent',correct:i%3===0,hinted:false,seconds:8,confidence:'sure',when:i}));
+  const profile=learningProfile(rushed);
+  return JSON.stringify({
+    blanks:debrief.findings.some(text=>text.includes('left blank')),
+    timeout:debrief.findings.some(text=>text.includes('ran out of time')),
+    lowRoute:debrief.findings.some(text=>text.includes('harder second section')),
+    essay:debrief.findings.some(text=>text.startsWith('Essay')),
+    planEnds:debrief.plan.at(-1).startsWith('Take the next mock'),
+    rushes:profile.traits.includes('rushes'), over:profile.traits.includes('overconfident'),
+    early:learningProfile(rushed.slice(0,3)).ready
+  });
+})()`,sandbox));
+assert.deepEqual(coachChecks,{blanks:true,timeout:true,lowRoute:true,essay:true,planEnds:true,rushes:true,over:true,early:false});
+console.log('Mock debrief and learning profile checks passed.');
+const classicChecks=JSON.parse(vm.runInContext(`JSON.stringify({
+  count:classicReading.length, inBank:classicReading.every(q=>questions.includes(q)),
+  sourced:classicReading.every(q=>q.source?.url.startsWith('https://www.gutenberg.org/ebooks/') && q.source.year<1929),
+  sentencesRejoin:Object.entries(classicSentences).every(([key,list])=>list.join(' ')===classicTexts[key]),
+  keysGrade:classicReading.every(q=>gradeQuestion(q,q.key)),
+  selectAll:classicReading.filter(q=>q.multiple).length, sentence:classicReading.filter(q=>q.type==='sentence').length
+})`,sandbox));
+assert.deepEqual(classicChecks,{count:18,inBank:true,sourced:true,sentencesRejoin:true,keysGrade:true,selectAll:6,sentence:4});
+console.log('Public-domain reading set checks passed.');
+const upgradeChecks=JSON.parse(vm.runInContext(`JSON.stringify(assessmentForms.map(form=>{
+  const verbal=['v1','v2low','v2high'].map(id=>form[id]);
+  return {
+    sentence:verbal.every(section=>section.some(q=>q.type==='sentence')),
+    selectAll:verbal.every(section=>section.some(q=>q.passage && q.multiple && q.options.length===3)),
+    fiveChoiceSingles:verbal.flat().filter(q=>q.topic==='completion' && q.options).every(q=>q.options.length===5),
+    graded:verbal.flat().every(q=>gradeQuestion(q,q.key))
+  };
+}))`,sandbox));
+assert.deepEqual(upgradeChecks,Array(4).fill({sentence:true,selectAll:true,fiveChoiceSingles:true,graded:true}));
+console.log('All four mocks have five-choice completions and every reading format in each verbal section.');
+const gameChecks=JSON.parse(vm.runInContext(`JSON.stringify({
+  exact:typedWordMatches(' Laconic ','laconic'), typo:typedWordMatches('laconik','laconic'),
+  shortTypo:typedWordMatches('ert','art'), empty:typedWordMatches('','art'),
+  meaningYes:meaningMatches('using very few words',['Using very few words','brief']),
+  meaningLoose:meaningMatches('brief, terse',['Brief and to the point']),
+  meaningNo:meaningMatches('very angry',['Using very few words']),
+  points:[gamePoints(false,10,3),gamePoints('exact',10,0),gamePoints('close',0,9)],
+  sprint:Array.from({length:300},()=>sprintProblem()).every(p=>p.prompt && Number.isFinite(p.answer))
+})`,sandbox));
+assert.deepEqual(gameChecks,{exact:'exact',typo:'close',shortTypo:false,empty:false,meaningYes:true,meaningLoose:true,meaningNo:false,points:[0,15,16],sprint:true});
+console.log('Word game grading and math sprint checks passed.');
 const formChecks=JSON.parse(vm.runInContext(`
   const sizes=assessmentForms.map(form=>['q1','q2low','q2high','v1','v2low','v2high'].map(id=>form[id].length));
   const later=assessmentForms.slice(2).flatMap(form=>Object.values(form).flat());
@@ -290,7 +341,7 @@ async function checkServer(check,{env={},args=[]}={}) {
   await once(socket,'close');
   const child=spawn(process.execPath,[...args,'server.mjs'],{
     cwd:new URL('.',import.meta.url),
-    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',...env}
+    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',GRE_DB_PATH:':memory:',TURSO_DATABASE_URL:'',...env}
   });
   try {
     await Promise.race([
@@ -308,7 +359,14 @@ await checkServer(async base=>{
   ]);
   assert.equal(home.status,200);
   assert.equal(await home.text(),page);
-  assert.deepEqual(await status.json(),{tutor:true,ai:false,provider:null});
+  assert.deepEqual(await status.json(),{tutor:true,ai:false,provider:null,sync:'sqlite'});
+  const code='0123456789abcdef0123456789abcdef';
+  const progressUrl=base+'/api/progress/'+code;
+  assert.equal((await fetch(progressUrl)).status,404);
+  assert.equal((await fetch(base+'/api/progress/not-a-code')).status,400);
+  assert.equal((await fetch(progressUrl,{method:'PUT',body:'{"attempts":5}'})).status,400);
+  assert.equal((await fetch(progressUrl,{method:'PUT',body:JSON.stringify({attempts:[{id:'p1'}],savedAt:7})})).status,200);
+  assert.deepEqual((await (await fetch(progressUrl)).json()).data,{attempts:[{id:'p1'}],savedAt:7});
   assert.equal(disabled.status,415);
   const offline=await (await fetch(base+'/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({mode:'coach',text:'How do I count conditioned outcomes?',topic:'Conditional probability given at least one'})})).json();
@@ -364,7 +422,7 @@ await checkServer(async base=>{
     method:'POST',headers,body:JSON.stringify({mode:'coach',text,prompt:'Find 20% of 40.',...overrides})
   });
   assert.equal((await fetch(base+'/api/status')).status,401);
-  assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,ai:true,provider:'free-ai.example.test'});
+  assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,ai:true,provider:'free-ai.example.test',sync:'sqlite'});
   assert.deepEqual(await (await request('Where do I start?')).json(),{answer:'One next-step hint',sources:[]});
   assert.deepEqual(await (await request('Can you check my next step?',{conversation:[{question:'Where do I start?',guidance:'One next-step hint'}]})).json(),{answer:'Check the percentage base again.',sources:[]});
   assert.deepEqual(await (await request('How do I count conditioned outcomes?',{topic:'Conditional probability given at least one',prompt:'Draw without replacement.'})).json(),{

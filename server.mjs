@@ -5,6 +5,7 @@ import { corpus, resources } from './research-data.mjs';
 import { createRetriever, trainTopicModel } from './retrieval.mjs';
 import { tutorMessages } from './tutor-contract.mjs';
 import vocabulary from './vocabulary/review.js';
+import { openStore, validSyncId } from './progress-store.mjs';
 
 const pages = new Map(await Promise.all([
   ['/index.html','text/html; charset=utf-8'],
@@ -14,7 +15,9 @@ const pages = new Map(await Promise.all([
   ...['target-1','target-2','target-3','target-4','review'].map(name=>['/vocabulary/'+name+'.js','text/javascript; charset=utf-8']),
   ['/assessment.js','text/javascript; charset=utf-8'],
   ['/learner-model.js','text/javascript; charset=utf-8'],
-  ['/mock-forms.js','text/javascript; charset=utf-8']
+  ['/games.js','text/javascript; charset=utf-8'],
+  ['/mock-forms.js','text/javascript; charset=utf-8'],
+  ['/classic-reading.js','text/javascript; charset=utf-8']
 ].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
 const accessToken = process.env.GRE_TUTOR_ACCESS_TOKEN?.trim();
 // Free OpenAI-compatible chat endpoint: Pollinations (no key) by default; Ollama, Groq or a self-hosted adapter by env.
@@ -31,6 +34,7 @@ let spentRequests = 0;
 let inFlight = 0;
 const requestLimit = 60;
 const retrieve=createRetriever(trainTopicModel());
+const store=await openStore();
 const notesById=new Map(corpus.map(note=>[note.id,note]));
 const wordNotes=new Map(vocabulary.targetCards.map(card=>[card.term,vocabulary.vocabReference(card)]));
 for(const note of wordNotes.values()) notesById.set(note.id,note);
@@ -65,7 +69,7 @@ async function readInput(req) {
     chunks.push(chunk);
   }
   const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  if (!['essay','coach','vocabulary'].includes(body?.mode)) throw new Error('Select an exercise or a word.');
+  if (!['essay','coach','vocabulary','debrief'].includes(body?.mode)) throw new Error('Select an exercise or a word.');
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   const essay = body.mode === 'essay';
   if (text.length < (essay ? 150 : 1) || text.length > (essay ? 11000 : 1500)) throw new Error('Check the length of your submission.');
@@ -89,7 +93,8 @@ async function readInput(req) {
     options:Array.isArray(body.options) ? body.options.slice(0,6).map(option=>String(option).slice(0,300)) : [],
     language:!word&&body.language==='English + Nepali' ? body.language : 'English',
     recentWork,
-    conversation
+    conversation,
+    profile:typeof body.profile==='string'?body.profile.slice(0,400):''
   };
 }
 
@@ -126,6 +131,7 @@ async function coach(input) {
 }
 
 function offlineAnswer(input,notes){
+  if (input.mode==='debrief') return ['The AI service is unavailable, so here is your debrief with matching study notes.',input.exercise,...notes.map(note=>note.title+': '+note.body+' ['+note.id+']')].join('\n\n');
   const intro=input.mode==='essay'
     ? 'The AI service is unavailable, so here is the rubric checklist instead. Check that your essay takes a clear position in the first paragraph, gives two or three reasons with specific examples, answers the strongest objection, and stays organized with one idea per paragraph.'
     : 'The AI service is unavailable, so here are the study notes that match your question. Reread the worked explanation after you answer, then try a fresh question on the same skill.';
@@ -139,7 +145,7 @@ createServer(async (req,res)=>{
     res.end('Sign in to GRE Study Room.');
     return;
   }
-  if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:true,ai:aiEnabled,provider:aiEnabled?aiUrl.hostname:null});
+  if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:true,ai:aiEnabled,provider:aiEnabled?aiUrl.hostname:null,sync:store.kind});
   if (req.method==='GET' && path==='/research'){
     const catalog=resources.map(item=>'<li><a href="'+escapeHtml(item.url)+'">'+escapeHtml(item.title)+'</a> · '+escapeHtml(item.owner)+'<br>'+escapeHtml(item.use)+' '+escapeHtml(item.policy)+'</li>').join('');
     const notes=corpus.map(note=>'<li><a href="/notes/'+note.id+'">'+escapeHtml(note.title)+'</a></li>').join('');
@@ -155,6 +161,29 @@ createServer(async (req,res)=>{
     res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
     res.end(page.body);
     return;
+  }
+  if (path?.startsWith('/api/progress/')){
+    // The 32-hex sync code is the only key, so it acts as the learner's secret; nothing else identifies them.
+    const id=path.slice('/api/progress/'.length);
+    if (!validSyncId(id)) return json(res,400,{error:'Invalid sync code.'});
+    if (req.method==='GET'){
+      try { const row=await store.get(id); return row?json(res,200,{updated:row.updated,data:JSON.parse(row.data)}):json(res,404,{error:'No progress saved for this code.'}); }
+      catch { return json(res,503,{error:'Progress storage is unavailable.'}); }
+    }
+    if (req.method!=='PUT') return json(res,405,{error:'Use GET or PUT.'});
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin') return json(res,403,{error:'Save progress from the study room.'});
+    let body='';
+    try {
+      let size=0;
+      const chunks=[];
+      for await (const chunk of req){ size+=chunk.length; if (size>2_000_000) throw new Error('too large'); chunks.push(chunk); }
+      body=Buffer.concat(chunks).toString('utf8');
+      const parsed=JSON.parse(body);
+      if (!parsed || typeof parsed!=='object' || Array.isArray(parsed) || !Array.isArray(parsed.attempts)) throw new Error('shape');
+    } catch { return json(res,400,{error:'Send your saved progress as JSON under 2 MB.'}); }
+    const updated=Date.now();
+    try { await store.put(id,body,updated); return json(res,200,{updated}); }
+    catch { return json(res,503,{error:'Progress storage is unavailable.'}); }
   }
   if (req.method!=='POST' || path!=='/api/tutor') return json(res,404,{error:'Page not found.'});
   if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin') return json(res,403,{error:'Open the tutor directly to send a request.'});

@@ -328,3 +328,79 @@ assessmentForms.push({...formThreeQuant,...formThreeVerbal},{...formFourQuant,..
     {id:'routines',text:'The best way to understand a society is to study its everyday routines rather than its major events.'+tail}
   );
 }
+
+// ---------- Upgrade of mocks 1 and 2 ----------
+// Single-blank completions get the fifth choice the real test has, and each verbal section opens with a
+// longer passage carrying a five-choice question, a select-all question and a select-in-passage question.
+const fifthChoice={'mock-fill-2':'anomalous','mock-fill-6':'conceal','mock-fill-12':'overly cautious','mock-fill-13':'abbreviated','mock-fill-17':'exhaustive',
+  'mock-b-fill-1':'reticent','mock-b-fill-7':'obscure','mock-b-fill-10':'general','mock-b-fill-12':'overlook'};
+for (const q of [...mockFill,...alternateFill]) if (fifthChoice[q.id] && q.options.length===4) q.options.push(fifthChoice[q.id]);
+
+function passageSet(id,sentences,single,many,pick){
+  const text=sentences.join(' ');
+  return [
+    rc(id+'-a','reading',2,text,single[0],single[1],[0],single[2]),
+    rc(id+'-b','inference',2,text,selectAll+many[0],many[1],many[2],many[3]),
+    sentencePick(id+'-c',2,sentences,pick[0],pick[1],pick[2])
+  ];
+}
+const upgradePassages=[
+  passageSet('mock-u-marsh',[
+    'When engineers in the nineteenth century proposed draining a large marsh for farmland, their opponents argued mainly from cost rather than from ecology.',
+    'The marsh, they said, would need pumps running for decades, and the reclaimed soil might prove too acidic to farm.',
+    'Both predictions turned out to be correct, yet the project went ahead because the promised harvests were counted in advance while the running costs were not.',
+    'Only a century later did historians begin to treat the marsh as something lost rather than something conquered.',
+    'That shift says less about new evidence than about new questions: the records of fish catches and bird counts had existed all along, but no one had thought them relevant to the story of the project.'
+  ],['The passage suggests that the project went ahead mainly because',['its expected benefits were counted while its ongoing costs were left out','its opponents made no predictions about cost','the soil proved better for farming than expected','historians at the time supported it','the records of fish catches were lost'],'The third sentence says the harvests “were counted in advance while the running costs were not.”'],
+  ['The passage indicates which of the following about the opponents’ predictions?',['They concerned the cost of running pumps.','They concerned the quality of the reclaimed soil.','They were based mainly on ecological records.'],[0,1],'The opponents predicted decades of pumping and acidic soil. They argued “from cost rather than from ecology”, so the third choice is false.'],
+  ['Select the sentence that explains why historians’ view of the marsh changed.',4,'The last sentence gives the reason: new questions made old records of fish and birds relevant.']),
+  passageSet('mock-u-translation',[
+    'Translators of poetry are often asked whether they aim to preserve meaning or sound, as if the two could be separated cleanly.',
+    'In practice, a translator’s choices are rarely so tidy.',
+    'A rhyme kept at the end of a line may force an unnatural word earlier in it, and a word chosen for precise sense may break a rhythm that carried part of the poem’s meaning.',
+    'Some translators respond by publishing two versions, one literal and one free, and leaving readers to compare them.',
+    'Critics of this practice say that it shifts the translator’s central task, which is judgment, onto the reader.'
+  ],['The author’s main point is that',['meaning and sound in a poem are bound together in ways that make translation choices difficult','translators should always preserve sound before meaning','literal translations are more accurate than free ones','readers prefer to compare two versions of a poem','rhyme is the least important feature of poetry'],'The first three sentences argue that meaning and sound cannot be “separated cleanly”.'],
+  ['According to the passage, which of the following can happen when a translator makes a choice?',['Keeping a rhyme can force an unnatural word elsewhere in the line.','Choosing a precise word can break a rhythm that carried meaning.','Publishing two versions removes the need for any judgment by readers.'],[0,1],'The third sentence gives both effects. Critics say two versions push judgment onto readers, the opposite of the third choice.'],
+  ['Select the sentence that presents an objection to a practice described in the passage.',4,'The critics object that publishing two versions shifts the translator’s judgment onto the reader.']),
+  passageSet('mock-u-sleep',[
+    'A study reported that students who slept at least eight hours before an exam scored higher than students who slept less.',
+    'Many readers took the result as evidence that more sleep improves performance.',
+    'The authors were more cautious.',
+    'Students who feel prepared may sleep more easily, so preparation could explain both the sleep and the scores.',
+    'To separate these explanations, a later study assigned students at random to either a normal bedtime or a bedtime one hour later and found a smaller but still measurable difference.',
+    'The later result supports a causal role for sleep while suggesting that the first study overstated its size.'
+  ],['The later study described in the passage was designed primarily to',['rule out preparation as the only explanation for the link between sleep and scores','measure how many hours students usually sleep','show that the first study’s data were invented','compare students at two different schools','test whether later bedtimes improve scores'],'Random assignment breaks the link between preparation and sleep, so it can test whether sleep itself matters.'],
+  ['Which of the following can be inferred from the passage?',['The effect of sleep on scores is probably smaller than the first study suggested.','Preparation may influence how well students sleep.','The first study assigned bedtimes at random.'],[0,1],'The last sentence says the first study “overstated” the effect, and the fourth says prepared students may sleep more easily. Only the later study assigned bedtimes.'],
+  ['Select the sentence that states the authors’ alternative explanation for the first study’s finding.',3,'Preparation could cause both more sleep and higher scores.']),
+  passageSet('mock-u-bridges',[
+    'Engineers once judged a suspension bridge by how much load it could carry, on the assumption that a structure strong enough to bear its heaviest traffic was safe.',
+    'The collapse of several bridges in moderate winds showed that the assumption was incomplete.',
+    'These bridges had not been overloaded; they failed because wind set their decks swaying at a frequency that each new gust reinforced.',
+    'Designers responded by testing scale models in wind tunnels and by making decks stiffer and more aerodynamic.',
+    'The lesson extends beyond bridges: a design can satisfy every test its makers think to apply and still fail a test they did not think of.'
+  ],['The author mentions the collapse of several bridges primarily to',['show that judging bridges only by the load they could bear was insufficient','argue that suspension bridges should no longer be built','prove that winds had grown stronger over time','explain how wind tunnels were invented','suggest that engineers had overloaded the bridges'],'The collapses showed that the load-only assumption “was incomplete”.'],
+  ['The passage indicates which of the following about the bridges that collapsed?',['They were not carrying more than their designed load.','Wind made their decks sway in a self-reinforcing way.','They had been tested in wind tunnels before construction.'],[0,1],'They “had not been overloaded”, and each gust reinforced the swaying. Wind-tunnel testing came afterwards, as a response.'],
+  ['Select the sentence in which the author draws a general conclusion from the example.',4,'The last sentence extends the lesson “beyond bridges”.']),
+  passageSet('mock-u-museums',[
+    'Museums that display objects taken from other countries face growing demands to return them.',
+    'Some museums answer that they preserve the objects better than the countries of origin could, and that more people see them in a large collection.',
+    'Critics reply that this argument assumes the museum’s standards of care and access are the only ones that matter.',
+    'A community may value an object for its use in ceremonies, not for its display behind glass.',
+    'Several museums have recently agreed to long-term loans, which return objects to their countries of origin while allowing them to be shown abroad from time to time.'
+  ],['The critics mentioned in the passage object chiefly that the museums’ argument',['treats the museums’ own idea of care and access as the only standard','exaggerates the number of visitors to large collections','ignores the cost of returning objects','relies on outdated records of ownership','fails to mention long-term loans'],'The critics say the argument “assumes the museum’s standards of care and access are the only ones that matter.”'],
+  ['According to the passage, museums that keep the objects argue that',['they can preserve the objects better','more people see the objects in a large collection','the objects were never used in ceremonies'],[0,1],'The second sentence gives both arguments. Ceremonial use is raised by the critics, not denied by the museums.'],
+  ['Select the sentence that describes an arrangement meant to address both sides of the dispute.',4,'Long-term loans return objects while still letting them be shown abroad.']),
+  passageSet('mock-u-forecasts',[
+    'Weather forecasts are now stated as probabilities, but many people still read a forecast of a 30 percent chance of rain as a prediction that it will not rain.',
+    'When it does rain, they conclude that the forecast was wrong.',
+    'Yet a well-calibrated forecaster should see rain on about three of every ten days given that forecast; if it never rained on such days, the forecasts would be poorly calibrated.',
+    'Judging a single forecast as right or wrong therefore misses what a probability claims.',
+    'The proper test is a long record: across many days given the same forecast, does the frequency of rain match the stated chance?'
+  ],['The passage suggests that a forecaster whose 30 percent forecasts were never followed by rain would be',['poorly calibrated, because rain should follow about three in ten such forecasts','unusually accurate','well calibrated, because no rain fell','unaffected by how people read forecasts','using a method that cannot be tested'],'The third sentence says such forecasts “would be poorly calibrated”.'],
+  ['Which of the following does the author present as mistaken?',['Reading a 30 percent chance of rain as a prediction of no rain','Concluding that a forecast was wrong because it rained on one day','Testing forecasts against a long record of days'],[0,1],'The author criticizes the first two readings and recommends the third.'],
+  ['Select the sentence that describes how forecasts should be evaluated.',4,'The last sentence names “the proper test”: a long record of days.'])
+];
+// Each set replaces the first three short-passage questions of one verbal section, keeping section sizes.
+[['v1','v2low','v2high'].map(id=>assessmentForms[0][id]),['v1','v2low','v2high'].map(id=>assessmentForms[1][id])].flat()
+  .forEach((section,index)=>section.splice(0,3,...upgradePassages[index]));
