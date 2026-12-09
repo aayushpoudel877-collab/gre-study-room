@@ -47,9 +47,19 @@ All course text, examples, and self-checks are included in `learning.js` and wor
 
 The server builds a BM25 index of the original teaching notes. A supervised neural topic classifier with two hidden layers (18 and 12 units) reranks lexical matches. It trains reproducibly on startup from 48 labeled practice-query paraphrases plus the 16 original notes. With no lexical evidence, the retriever returns no notes. Each coaching request receives up to three relevant notes. The server returns clickable citations only for note IDs actually supplied to that request and removes unverified note markers.
 
-The hosted language model performs the tutoring. This project trains the small retrieval model and adds context at inference time. The hosted provider's language-model weights are not fine-tuned. DeepSeek V4 Pro uses high reasoning effort for coaching. Search requests use the separately configured web-search provider.
+The hosted language model performs the tutoring. The retrieval model trains locally and adds context at inference time. DeepSeek V4 Pro uses high reasoning effort for coaching. A separate Qwen3 adapter workflow can train the tutor's response behavior and serve it through an OpenAI-compatible endpoint. Search requests use the separately configured web-search provider.
 
 Run `node train-retrieval.mjs` to reproduce the keyword-only and hybrid comparison on 16 fixed, author-written evaluation queries excluded from classifier training. The current fixture retrieves the expected note in the top three for 15 of 16 queries with BM25 and 16 of 16 with the hybrid. This measures retrieval on a small internal set. It does not establish real-world tutoring accuracy, question difficulty calibration, or GRE score improvements.
+
+### Fine-tune the language model
+
+Open [the GPU training notebook](finetune/colab.ipynb) in [Colab](https://colab.research.google.com/) for a browser-only workflow. The notebook builds 32 original GRE tutoring demonstrations and six held-out evaluation cases, then trains a 4-bit QLoRA adapter on [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B). The examples cover hint-first teaching, Quant and Verbal reasoning, essay revision, bilingual coaching, follow-up turns, and grounded citations. They contain no copies of publisher test items, private learner records, or the scored mock bank. This is a pilot dataset meant to test tutoring behavior.
+
+For a CUDA training runner, generate and validate the data with `node finetune/build-data.mjs` and `python finetune/qlora.py validate`. Install `finetune/requirements.txt` in a compatible GPU environment. Run `python finetune/qlora.py train --revision MODEL_COMMIT`, then `python finetune/qlora.py compare --revision MODEL_COMMIT` with the same Hugging Face commit. Training masks the system and learner tokens so loss is computed on the authored tutor reply. The adapter, data fingerprint, and blind comparison appear under `finetune/runs/gre-coach/`.
+
+Review the A/B output against the per-case criteria and record the winner for every case in `grades.json` as an object keyed by case ID, with values `"A"`, `"B"`, or `"tie"`. Run `python finetune/qlora.py reveal` to identify which model won. Check mathematical correctness, answer leakage, citation validity, and natural Nepali before deploying, and expand the held-out set before making quality claims. GPU training and comparison require an external GPU run.
+
+Serve the vetted adapter over a trusted HTTPS endpoint or on the same host's loopback. For example, on a vLLM GPU host use `vllm serve Qwen/Qwen3-8B --revision MODEL_COMMIT --enable-lora --lora-modules gre-coach=/path/to/adapter` behind authenticated HTTPS. Set `GRE_ADAPTER_ENDPOINT` to the full `/v1/chat/completions` URL, `GRE_ADAPTER_MODEL` to `gre-coach`, and `GRE_ADAPTER_API_KEY` when the endpoint requires a bearer token. The app then routes coaching and essay feedback through the adapter with the same retrieval context. OpenAI web lookup remains independently configurable.
 
 ## Exam and curriculum map
 

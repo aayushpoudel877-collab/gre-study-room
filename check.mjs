@@ -170,7 +170,7 @@ async function checkServer(check,{env={},args=[]}={}) {
   await once(socket,'close');
   const child=spawn(process.execPath,[...args,'server.mjs'],{
     cwd:new URL('.',import.meta.url),
-    env:{...process.env,PORT:String(port),OPENAI_API_KEY:'',DEEPSEEK_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',CODESPACES:'false',...env}
+    env:{...process.env,PORT:String(port),OPENAI_API_KEY:'',DEEPSEEK_API_KEY:'',GRE_ADAPTER_MODEL:'',GRE_ADAPTER_ENDPOINT:'',GRE_ADAPTER_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',CODESPACES:'false',...env}
   });
   try {
     await Promise.race([
@@ -207,6 +207,14 @@ const providerStub=`
   import assert from 'node:assert/strict';
   globalThis.fetch=async function(url,options) {
     const payload=JSON.parse(options.body);
+    if (url==='https://adapter.example.test/v1/chat/completions') {
+      assert.equal(payload.model,'gre-coach');
+      assert.equal(options.headers.Authorization,'Bearer adapter-fixture');
+      assert.equal(options.redirect,'error');
+      assert.equal(payload.chat_template_kwargs.enable_thinking,false);
+      assert.ok(JSON.parse(payload.messages[1].content).references.some(note=>note.id==='prob-condition'));
+      return Response.json({choices:[{message:{content:'Focus on the eligible outcomes. [prob-condition]'}}]});
+    }
     if (url==='https://api.deepseek.com/chat/completions') {
       assert.equal(payload.model,'deepseek-v4-pro');
       assert.equal(options.headers.Authorization,'Bearer deepseek-fixture');
@@ -256,6 +264,22 @@ await checkServer(async base=>{
 },{
   args:['--import',stubModule],
   env:{DEEPSEEK_API_KEY:'deepseek-fixture',OPENAI_API_KEY:'openai-fixture',GRE_TUTOR_ACCESS_TOKEN:'test-local-only'}
+});
+
+await checkServer(async base=>{
+  const headers={Authorization:'Basic '+Buffer.from('student:test-local-only').toString('base64'),'Content-Type':'application/json'};
+  const request=body=>fetch(base+'/api/tutor',{method:'POST',headers,body:JSON.stringify(body)});
+  const response=await request({mode:'coach',text:'What is the denominator for conditional probability?',topic:'Conditional probability given at least one'});
+  assert.deepEqual(await response.json(),{answer:'Focus on the eligible outcomes. [prob-condition]',sources:[{
+    title:'Conditional probability and complements',url:'/notes/prob-condition'
+  }]});
+  const search=await request({mode:'research',text:'Find official practice.'});
+  assert.equal(search.status,200);
+  assert.deepEqual((await search.json()).sources,[{url:'https://www.ets.org/gre/',title:'ETS'}]);
+},{
+  args:['--import',stubModule],
+  env:{GRE_ADAPTER_ENDPOINT:'https://adapter.example.test/v1/chat/completions',GRE_ADAPTER_MODEL:'gre-coach',GRE_ADAPTER_API_KEY:'adapter-fixture',
+    DEEPSEEK_API_KEY:'deepseek-fixture',OPENAI_API_KEY:'openai-fixture',GRE_TUTOR_ACCESS_TOKEN:'test-local-only'}
 });
 
 console.log('Question bank, adaptive review, assessment routes, HTTP and mocked provider checks passed.');

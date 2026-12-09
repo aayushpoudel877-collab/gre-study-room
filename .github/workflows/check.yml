@@ -18,3 +18,5 @@ jobs:
         with:
           node-version: '22'
       - run: node check.mjs
+      - run: node finetune/build-data.mjs
+      - run: python3 finetune/qlora.py validate
