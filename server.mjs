@@ -42,12 +42,14 @@ async function readInput(req) {
     chunks.push(chunk);
   }
   const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  if (!['essay','coach'].includes(body?.mode)) throw new Error('Select an exercise.');
+  if (!['essay','coach','research'].includes(body?.mode)) throw new Error('Select an exercise or a resource lookup.');
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   const essay = body.mode === 'essay';
   if (text.length < (essay ? 150 : 1) || text.length > (essay ? 11000 : 1500)) throw new Error('Check the length of your submission.');
   const recentWork = Array.isArray(body.recentWork) && !essay ? body.recentWork.slice(-8).filter(item=>typeof item?.topic === 'string').map(item=>({
-    topic:item.topic.slice(0,30),correct:item.correct===true,hinted:item.hinted===true
+    topic:item.topic.slice(0,80),correct:item.correct===true,hinted:item.hinted===true,
+    seconds:Number.isFinite(item.seconds)?Math.max(0,Math.min(7200,item.seconds)):null,
+    signal:typeof item.signal==='string'?item.signal.slice(0,80):''
   })) : [];
   return {
     mode:body.mode,
@@ -57,7 +59,7 @@ async function readInput(req) {
     options:Array.isArray(body.options) ? body.options.slice(0,6).map(option=>String(option).slice(0,300)) : [],
     language:body.language==='English + Nepali' ? body.language : 'English',
     recentWork,
-    search:!essay && body.search===true
+    search:body.mode==='research' || (!essay && body.search===true)
   };
 }
 
@@ -90,7 +92,9 @@ async function coach(input) {
     'Never claim a guaranteed score or an official score. Keep the response specific, concise, and kind.',
     essay
       ? 'Review the essay for position, reasoning, examples, organization, and language. Give two concrete strengths, the highest-impact revision, and a short revision task. Quote only from the student draft where useful. Do not give a numerical score or rewrite the essay.'
-      : 'Identify a likely misconception, give one hint without giving away the current answer, and end with one check-for-understanding question. For a request about exam resources, prioritize ETS or ETS-linked Khan Academy pages.'
+      : input.mode==='research'
+        ? 'Find the most relevant authoritative study resources. Say what each resource teaches and why it matches the learner’s request. Cite each source. If a source cannot be verified, say so clearly.'
+        : 'Identify a likely misconception, give one hint without giving away the current answer, and end with one check-for-understanding question. For a request about exam resources, prioritize ETS or ETS-linked Khan Academy pages.'
   ].join(' ');
   if (deepSeekKey && !input.search) {
     const response = await fetch('https://api.deepseek.com/chat/completions',{
@@ -146,6 +150,7 @@ createServer(async (req,res)=>{
   let input;
   try { input=await readInput(req); }
   catch { return json(res,400,{error:'Check the length and format of your submission.'}); }
+  if (input.search && !apiKey) return json(res,503,{error:'Online resource lookup is unavailable. Open Resources for the official prep links.'});
   if (spentRequests>=requestLimit || inFlight>=2) return json(res,429,{error:'The tutor is busy or has reached its session limit.'});
   spentRequests++;
   inFlight++;

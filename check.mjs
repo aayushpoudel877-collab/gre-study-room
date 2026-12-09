@@ -12,6 +12,7 @@ new vm.Script(script);
 const sandbox = {
   document:{querySelector:()=>({})},
   localStorage:{getItem:()=>null,setItem:()=>{}},
+  window:{addEventListener:()=>{}},
   location:{protocol:'file:'}
 };
 vm.createContext(sandbox);
@@ -30,14 +31,14 @@ const checks = vm.runInContext(script.replace("go('Today');","") + `
   JSON.stringify({
     count:questions.length,
     uniqueIds:new Set(questions.map(q=>q.id)).size,
-    validKeys:questions.every(q=>q.type==='numeric'?asFraction(q.answer):q.key.length && q.key.every(i=>i>=0 && i<q.options.length)),
+    validKeys:questions.every(q=>q.type==='numeric'?asFraction(q.answer):q.key.length && q.key.every((answer,i)=>answer>=0 && answer<(q.blanks?.[i]||q.options).length)),
     repeated,distinct,hinted,
     recommended:recommended(),
     checks:[[2,0],[0],[0,1]].map(choice=>attempt(multiple,choice,false,Date.now(),'practice').correct)
   });
 `, sandbox);
 assert.deepEqual(JSON.parse(checks),{
-  count:93,uniqueIds:93,validKeys:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
+  count:129,uniqueIds:129,validKeys:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
 });
 
 const assessments=JSON.parse(vm.runInContext(`
@@ -76,22 +77,27 @@ assert.deepEqual(assessments,{
   forms:{q1:12,q2low:15,q2high:15,v1:12,v2low:15,v2high:15},fraction:true,invalid:false,blanks:false,valid:true
 });
 
-const socket = createServer();
-socket.listen(0);
-await once(socket,'listening');
-const {port} = socket.address();
-socket.close();
-await once(socket,'close');
-const child = spawn(process.execPath,['server.mjs'],{
-  cwd:new URL('.',import.meta.url),
-  env:{...process.env,PORT:String(port),OPENAI_API_KEY:'',DEEPSEEK_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',CODESPACES:'false'}
-});
-try {
-  await Promise.race([
-    once(child.stdout,'data',{signal:AbortSignal.timeout(5000)}),
-    once(child,'exit').then(([code])=>{throw new Error('App exited '+code)})
-  ]);
-  const base = 'http://127.0.0.1:'+port;
+async function checkServer(check,{env={},args=[]}={}) {
+  const socket=createServer();
+  socket.listen(0);
+  await once(socket,'listening');
+  const {port}=socket.address();
+  socket.close();
+  await once(socket,'close');
+  const child=spawn(process.execPath,[...args,'server.mjs'],{
+    cwd:new URL('.',import.meta.url),
+    env:{...process.env,PORT:String(port),OPENAI_API_KEY:'',DEEPSEEK_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',CODESPACES:'false',...env}
+  });
+  try {
+    await Promise.race([
+      once(child.stdout,'data',{signal:AbortSignal.timeout(5000)}),
+      once(child,'exit').then(([code])=>{throw new Error('App exited '+code)})
+    ]);
+    await check('http://127.0.0.1:'+port);
+  } finally { child.kill(); }
+}
+
+await checkServer(async base=>{
   const [home,status,disabled,missing,...scripts] = await Promise.all([
     fetch(base),fetch(base+'/api/status'),fetch(base+'/api/tutor',{method:'POST'}),fetch(base+'/missing'),
     fetch(base+'/curriculum.js'),fetch(base+'/assessment.js')
@@ -106,5 +112,48 @@ try {
     assert.match(scripts[i].headers.get('content-type'),/javascript/);
     assert.equal(await scripts[i].text(),assets[i]);
   }
-} finally { child.kill(); }
-console.log('Question bank, difficulty, multi-answer grading, recommendations and HTTP smoke checks passed.');
+});
+
+const providerStub=`
+  import assert from 'node:assert/strict';
+  globalThis.fetch=async function(url,options) {
+    const payload=JSON.parse(options.body);
+    if (url==='https://api.deepseek.com/chat/completions') {
+      assert.equal(payload.model,'deepseek-v4-pro');
+      assert.equal(options.headers.Authorization,'Bearer deepseek-fixture');
+      const exercise=JSON.parse(payload.messages[1].content);
+      assert.equal(exercise.search,false);
+      if (exercise.text==='Simulate provider failure') return Response.json({}, {status:503});
+      return Response.json({choices:[{message:{content:exercise.mode==='essay'?'Revision notes':'One next-step hint'}}]});
+    }
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    assert.equal(payload.store,false);
+    assert.equal(options.headers.Authorization,'Bearer openai-fixture');
+    assert.deepEqual(payload.tools,[{type:'web_search',filters:{allowed_domains:['ets.org','khanacademy.org']}}]);
+    return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Official practice materials',annotations:[
+      {type:'url_citation',url:'https://www.ets.org/gre/',title:'ETS'},
+      {type:'url_citation',url:'https://example.com/irrelevant',title:'Outside source'}
+    ]}]}]});
+  };
+`;
+const stubModule='data:text/javascript;base64,'+Buffer.from(providerStub).toString('base64');
+await checkServer(async base=>{
+  const auth='Basic '+Buffer.from('student:test-local-only').toString('base64');
+  const headers={Authorization:auth,'Content-Type':'application/json'};
+  const request=(text,overrides={})=>fetch(base+'/api/tutor',{
+    method:'POST',headers,body:JSON.stringify({mode:'coach',text,prompt:'Find 20% of 40.',...overrides})
+  });
+  assert.equal((await fetch(base+'/api/status')).status,401);
+  assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,webSearch:true});
+  assert.deepEqual(await (await request('Where do I start?')).json(),{answer:'One next-step hint',sources:[]});
+  assert.deepEqual(await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json(),{answer:'Revision notes',sources:[]});
+  assert.deepEqual(await (await request('Find official practice.',{search:true})).json(),{answer:'Official practice materials',sources:[{url:'https://www.ets.org/gre/',title:'ETS'}]});
+  assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,200);
+  assert.equal((await request('Tiny draft.',{mode:'essay'})).status,400);
+  assert.equal((await request('Simulate provider failure')).status,502);
+},{
+  args:['--import',stubModule],
+  env:{DEEPSEEK_API_KEY:'deepseek-fixture',OPENAI_API_KEY:'openai-fixture',GRE_TUTOR_ACCESS_TOKEN:'test-local-only'}
+});
+
+console.log('Question bank, adaptive review, assessment routes, HTTP and mocked provider checks passed.');

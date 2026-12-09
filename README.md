@@ -2,7 +2,7 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The app is in active development. The current build includes 14 skill lessons, a resumable diagnostic, 93 original practice questions, learner goals, local adaptive review, five writing prompts, timed mixed drills, and one full-length practice form with foundation and challenge routes. The mock bank is separate from ordinary practice. Repeated mocks reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
+**Project status.** The app is in active development. The current build includes 20 skill lessons, a resumable diagnostic, 129 original practice questions, learner goals, local adaptive review, five writing prompts, official practice score tracking, timed mixed drills, and one full-length practice form with foundation and challenge routes. The mock bank is separate from ordinary practice. Repeated mocks reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
 
 ## Run in your browser
 

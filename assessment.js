@@ -84,7 +84,7 @@ const mockFill = [
   choice('mock-fill-15','completion',1,'Although the queue looked ___, it moved quickly because several counters were ___.',null,[2,1],'The sentence contrasts the appearance of a long queue with rapid movement through open counters.',{type:'blanks',blanks:[['short','disorganized','long'],['closed','open','unmarked']]}),
   choice('mock-fill-16','equivalence',1,'Select two. The official’s apology seemed ___ because it omitted the harm and focused only on avoiding blame.',['heartfelt','prompt','insincere','genuine','questionable','disingenuous'],[2,5],'Both answers suggest a lack of sincerity. “Questionable” is broader and does not necessarily imply insincerity.'),
   choice('mock-fill-17','completion',1,'The survey was intentionally ___, taking most respondents less than one minute.',['abstract','redundant','brief','intrusive'],[2],'The short completion time supports “brief”.'),
-  choice('mock-fill-18','completion',1,'The analyst’s first forecast was ___, but she made it ___ after examining new evidence.',null,[1,2],'The new forecast is narrower, in contrast to the initial broad forecast.',{type:'blanks',blanks:[['dishonest','broad','published'],['popular','controversial','more specific']]})
+  choice('mock-fill-18','completion',1,'The analyst’s first forecast was ___, but she made it ___ after examining new evidence that narrowed the estimate to a two-week window.',null,[1,2],'The shorter window gives a more specific forecast than the initial broad one.',{type:'blanks',blanks:[['dishonest','broad','published'],['popular','controversial','more specific']]})
 ];
 
 const mockQuant=[

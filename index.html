@@ -52,7 +52,7 @@ const questions = [...[
   ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
-].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal];
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems];
 const storageKey = 'gre-study-room-v1';
 function load(){
   try {
@@ -73,6 +73,8 @@ const views = ['Today','Practice','Writing','Tests','Progress','Resources'];
 let view = 'Today';
 let timer;
 let visit = 0;
+let leavePage;
+window.addEventListener('pagehide',()=>leavePage?.());
 function element(tag,text,cls){
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -87,6 +89,8 @@ function button(text,action,primary=false){
 }
 function go(next,render){
   clearInterval(timer);
+  leavePage?.();
+  leavePage=null;
   visit += 1;
   view = next;
   nav.replaceChildren(...views.map(name=>{
@@ -137,7 +141,9 @@ function pick(topic){
 function attempt(q,selected,hinted,started,mode){
   const correct=gradeQuestion(q,selected);
   const seenBefore=learner.attempts.some(entry=>entry.id===q.id);
-  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,seenBefore,seconds:Math.max(0,Math.round((Date.now()-started)/1000)),when:Date.now()};
+  const seconds=Math.max(0,Math.round((Date.now()-started)/1000));
+  const signal=practiceSignal(q,selected,hinted,seconds);
+  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,seenBefore,seconds,signal,when:Date.now()};
   learner.attempts.push(result);
   return result;
 }
@@ -219,7 +225,7 @@ function showQuestion(topic,diagnostic=false){
     const session=learner.diagnostic;
     const q = diagnostic ? questions.find(item=>item.id===session.ids[session.answers.length]) : pick(topic);
     const started=Date.now();
-    let hinted=false;
+    let hints=0;
     const card=element('article');
     card.append(element('p',diagnostic ? 'Diagnostic · '+(session.answers.length+1)+' of '+session.ids.length : topics[q.topic].area+' · '+(q.level===1?'Foundation':'Challenge'),'label'),element('h1',topics[q.topic].name));
     const form=element('form');
@@ -230,10 +236,16 @@ function showQuestion(topic,diagnostic=false){
     const feedback=element('div','','feedback');
     feedback.setAttribute('aria-live','polite');
     actions.append(submit);
-    if (!diagnostic) actions.append(button('Get a hint',()=>{
-      hinted=true;
-      feedback.textContent=topics[q.topic].rule+' '+(learner.language==='English + Nepali'?topics[q.topic].nepali:'');
-    }));
+    if (!diagnostic) {
+      const help=button('Get a hint',()=>{
+        hints++;
+        const t=topics[q.topic];
+        feedback.textContent=hints===1?t.rule+' '+(learner.language==='English + Nepali'?t.nepali:''):hintPrompts[q.topic];
+        help.textContent='Show a stronger hint';
+        help.disabled=hints>=2;
+      });
+      actions.append(help);
+    }
     form.append(choices,actions,feedback);
     form.addEventListener('submit',event=>{
       event.preventDefault();
@@ -242,7 +254,7 @@ function showQuestion(topic,diagnostic=false){
         feedback.textContent=q.type==='numeric'?'Enter a valid number, decimal, or fraction.':q.topic==='equivalence'?'Choose exactly two answers.':'Complete your answer.';
         return;
       }
-      const result=attempt(q,selected,hinted,started,diagnostic?'diagnostic':'practice');
+      const result=attempt(q,selected,hints>0,started,diagnostic?'diagnostic':'practice');
       choices.disabled=true;
       if (diagnostic){
         session.answers.push(result);
@@ -254,10 +266,11 @@ function showQuestion(topic,diagnostic=false){
       save();
       actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Try another',()=>showQuestion(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
       feedback.replaceChildren(element('p',result.correct?'Correct.':'Correct answer: '+responseLabel(q,q.type==='numeric'?q.answer:q.key)),element('p',q.explanation));
+      feedback.append(element('p',result.signal+' · '+result.seconds+' seconds','muted'));
       if (!storageAvailable) feedback.append(element('p','Progress is available until you close this tab.'));
     });
     card.append(form);
-    if (!diagnostic) tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:[q.passage,q.prompt].filter(Boolean).join('\n\n'),options:q.options});
+    if (!diagnostic) tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:[q.passage,q.prompt,q.blanks?.map((options,i)=>'Blank '+(i+1)+': '+options.join(' / ')).join('\n')].filter(Boolean).join('\n\n'),options:q.options});
     main.append(card);
   });
 }
@@ -299,20 +312,22 @@ function tutorPanel(card,context,readEssay){
   connected.then(available=>{
     if (!available?.tutor || panelVisit!==visit) return;
     const panel=element('details');
-    panel.append(element('summary',context.mode==='essay'?'Get AI writing feedback':'Ask the AI coach'));
+    const research=context.mode==='research';
+    if (research && !available.webSearch) return;
+    panel.append(element('summary',context.mode==='essay'?'Get AI writing feedback':research?'Search official study resources':'Ask the AI coach'));
     const form=element('form');
     const field=element('textarea');
     field.maxLength=1500;
-    const label=element('label','What are you stuck on?');
+    const label=element('label',research?'Which skill or resource are you looking for?':'What are you stuck on?');
     label.append(field);
     if (!readEssay) form.append(label);
     const search=element('input');
     search.type='checkbox';
     const searchLabel=element('label','','choice');
     searchLabel.append(search,element('span','Look up official study resources'));
-    if (!readEssay && available.webSearch) form.append(searchLabel);
+    if (!readEssay && available.webSearch && !research) form.append(searchLabel);
     form.append(element('p',readEssay?'Your current draft is sent to the AI service for feedback.':'Your question, current exercise, and a short study summary are sent to the AI service.','muted'));
-    const send=element('button',readEssay?'Review draft':'Ask for guidance','primary');
+    const send=element('button',readEssay?'Review draft':research?'Search resources':'Ask for guidance','primary');
     const output=element('div','','feedback answer');
     output.setAttribute('aria-live','polite');
     form.append(send,output);
@@ -326,8 +341,8 @@ function tutorPanel(card,context,readEssay){
       send.disabled=true;
       output.textContent='Reading your work…';
       try {
-        const recentWork=readEssay ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted})=>({topic,correct,hinted}));
-        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,language:learner.language,search:search.checked}),signal:AbortSignal.timeout(105000)});
+        const recentWork=readEssay || research ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted,seconds,signal})=>({topic:topics[topic]?.name||topic,correct,hinted,seconds,signal}));
+        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,language:learner.language,search:research||search.checked}),signal:AbortSignal.timeout(105000)});
         const data=await response.json();
         if (!response.ok) throw new Error(data.error || 'The AI tutor is unavailable.');
         output.textContent=data.answer;
@@ -509,7 +524,6 @@ function openAssessment(){
       if (session.current) card.append(element('p','The previous section has been submitted. Start when you are ready for the next section.'));
       card.append(button('Begin section',()=>{
         startSection(session,Date.now());
-        section.cursorSince=Date.now();
         save();
         openAssessment();
       },true));
@@ -517,6 +531,12 @@ function openAssessment(){
       return;
     }
     const clock=element('p','','timer');
+    section.cursorSince=Date.now();
+    leavePage=()=>{
+      capturePace(section);
+      section.cursorSince=null;
+      save();
+    };
     const finish=button('Submit section',()=>{
       if (window.confirm('Submit this section? Your answers will be locked.')) completeSection(session);
     });
@@ -695,12 +715,48 @@ function progress(){
     const correct=attempts.filter(a=>a.correct && !a.hinted).length;
     const row=element('div','','topic');
     const state=reviewInfo(key);
-    row.append(element('div',t.name+' · '+state.label+(attempts.length ? ' · '+correct+'/'+attempts.length+' correct without hints' : '')),button('Review',()=>lesson(key)));
+    const detail=attempts.at(-1)?.signal;
+    row.append(element('div',t.name+' · '+state.label+(attempts.length ? ' · '+correct+'/'+attempts.length+' correct without hints' : '')+(detail && detail!=='Independent answer'?' · '+detail:'')),button('Review',()=>lesson(key)));
     row.lastChild.setAttribute('aria-label','Review '+t.name);
     card.append(row);
   }
   if (learner.diagnostic?.answers.length===learner.diagnostic?.ids.length && learner.diagnostic) card.append(button('See diagnostic results',diagnosticResults));
+  card.append(officialScores());
   main.append(card);
+}
+function officialScores(){
+  const part=element('section');
+  part.append(element('h2','Official practice results'),element('p','Enter scores from an official POWERPREP test to track progress toward your targets.','muted'));
+  const form=element('form','','goal-form');
+  for(const [name,caption,min,max,step] of [['quant','Quant',130,170,1],['verbal','Verbal',130,170,1],['writing','Writing',0,6,0.5]]){
+    const label=element('label',caption);
+    const input=element('input');
+    input.name=name;
+    input.type='number';
+    input.min=min;
+    input.max=max;
+    input.step=step;
+    input.required=name!=='writing';
+    label.append(input);
+    form.append(label);
+  }
+  const submit=element('button','Save official result','primary');
+  form.append(submit);
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const values=Object.fromEntries(new FormData(form));
+    learner.officialScores=[...(learner.officialScores||[]),{...values,date:Date.now()}].slice(-20);
+    save();
+    go('Progress');
+  });
+  part.append(form);
+  for (const score of (learner.officialScores||[]).slice().reverse()){
+    const targets=learner.goals||{};
+    const measures=[['quant','Quant'],['verbal','Verbal'],['writing','Writing']].filter(([key])=>score[key]!=='');
+    const results=measures.map(([key,label])=>label+' '+score[key]+(targets[key]?' / '+targets[key]+' target':''));
+    part.append(element('p',new Date(score.date).toLocaleDateString()+' · '+results.join(' · ')));
+  }
+  return part;
 }
 function resources(){
   const card=element('article');
@@ -715,6 +771,7 @@ function resources(){
     list.append(item);
   }
   card.append(element('h1','Official GRE resources'),element('p','Use the ETS guide for format and scoring, and POWERPREP for an official practice benchmark. Exercises in this study room are original.'),list);
+  tutorPanel(card,{mode:'research',topic:'GRE General Test resources'});
   main.append(card);
 }
 function studyGoals(){

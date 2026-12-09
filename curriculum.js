@@ -6,6 +6,12 @@ const additionalTopics = {
   probability:{name:'Probability and counting',area:'Quant',rule:'For equally likely outcomes, divide favorable outcomes by all outcomes. Update the sample space after a draw without replacement.',example:'A bag has 2 blue and 3 red beads. The chance that two draws without replacement are both blue is 2/5 × 1/4 = 1/10.',nepali:'फिर्ता नराखी निकाल्दा अर्को पटक झोलामा बाँकी संख्या घट्छ।'},
   coordinate:{name:'Coordinate geometry',area:'Quant',rule:'Slope is the change in y divided by the change in x. Use the same point order in both differences.',example:'From (2, 1) to (5, 7), the slope is (7 − 1)/(5 − 2) = 2.',nepali:'ढलान निकाल्दा उचाइको परिवर्तनलाई तेर्सो परिवर्तनले भाग गर्नुहोस्।'},
   comparison:{name:'Quantitative comparison',area:'Quant',rule:'Try valid boundary cases and ordinary cases. If the relationship changes, the information is insufficient.',example:'For x > 0, compare x² and x. At x = 2, x² is greater. At x = 1/2, x is greater.',nepali:'दिइएको सर्त मिल्ने फरक मानहरू राखेर तुलना गर्नुहोस्।'},
+  powers:{name:'Exponents and roots',area:'Quant',rule:'When multiplying powers of the same base, add the exponents. A square root by itself refers to the nonnegative root.',example:'2³ × 2⁴ = 2⁷ = 128. The solutions to x² = 16 are −4 and 4, while the square root of 16 is 4.',nepali:'एउटै आधारका घातहरू गुणा गर्दा घातहरू जोड्नुहोस्।'},
+  absolute:{name:'Absolute value and inequalities',area:'Quant',rule:'Absolute value measures distance. Split an inequality into the appropriate interval or two cases before solving.',example:'|x − 4| < 2 means x is within 2 units of 4, so 2 < x < 6.',nepali:'निरपेक्ष मानलाई संख्या रेखामा दूरीका रूपमा बुझ्नुहोस्।'},
+  sets:{name:'Sets, arrangements, and selection',area:'Quant',rule:'Subtract the overlap once when counting members of either set. For arrangements, decide whether order is meaningful.',example:'If 12 students study French, 9 study Spanish, and 4 study both, then 12 + 9 − 4 = 17 study at least one.',nepali:'दुई समूहमा पर्ने सदस्य दोहोरिएर गनिन्छन्, त्यसैले साझा संख्या एक पटक घटाउनुहोस्।'},
+  distribution:{name:'Median, spread, and distributions',area:'Quant',rule:'Sort data before finding its median. Adding the same constant shifts the center while leaving the spread unchanged.',example:'Adding 5 to each value of [2, 3, 7] moves the median from 3 to 8. The range stays 5.',nepali:'मध्यिका निकाल्नुअघि संख्याहरूलाई क्रमबद्ध गर्नुहोस्।'},
+  multiblank:{name:'Multi-blank text completion',area:'Verbal',rule:'Solve the blank with the strongest clue first. Use it to predict the others, then read the completed sentence.',example:'“Initially skeptical, the editor became ___ after finding evidence that ___ the claim.” Evidence that supported the claim could make the editor convinced.',nepali:'सबैभन्दा स्पष्ट संकेत भएको खाली ठाउँ पहिले भर्नुहोस्।'},
+  structure:{name:'Passage structure and sentence function',area:'Verbal',rule:'Identify what each sentence does for the argument, such as introducing a claim, qualifying it, or giving an example.',example:'“The approach worked in the trial. However, the sample was unusually small.” The second sentence qualifies the strength of the first.',nepali:'प्रत्येक वाक्यले तर्कमा के काम गर्छ भनेर छुट्याउनुहोस्।'},
   inference:{name:'Inference and argument',area:'Verbal',rule:'Choose the inference supported by the passage. Match its strength to the evidence and test competing explanations.',example:'A study finds that volunteers read more. Their existing interest in books could explain both volunteering and reading more.',nepali:'लेखमा दिइएको प्रमाणले निष्कर्षलाई कति बलियो समर्थन गर्छ भनेर हेर्नुहोस्।'},
   vocabulary:{name:'Vocabulary in context',area:'Verbal',rule:'Predict the meaning from nearby clues, then test each option in the sentence.',example:'“The change was modest, affecting only two of fifty cases.” Modest means limited in this context.',nepali:'नजिकका शब्द र वाक्यबाट अर्थ अड्कल गर्नुहोस्।'}
 };
@@ -85,6 +91,44 @@ const moreVerbal = [
   return choice(id,topic,level,prompt,[...options.slice(shift),...options.slice(0,shift)],[(key-shift+options.length)%options.length],explanation);
 });
 
+const multis=[
+  ['blank-a',1,'The first report was ___ because its data were incomplete. Once the missing records arrived, the conclusion became ___.',[['definitive','provisional','unrelated'],['better supported','more doubtful','obsolete']],[1,0],'Incomplete data call for a provisional report. The added records improve support.'],
+  ['blank-b',1,'The map was ___ about locations: it marked every trail, although it ___ all information about their difficulty.',[['inaccurate','detailed','outdated'],['verified','omitted','included']],[1,1],'Marking every trail shows detail. The contrast indicates that difficulty information was omitted.'],
+  ['blank-c',1,'Her first draft was too ___. She revised it to include fewer claims and ___ the two strongest examples.',[['narrow','broad','precise'],['develop','discard','conceal']],[1,0],'Fewer claims narrow the scope. Developing strong examples gives depth to the remaining claims.'],
+  ['blank-d',2,'The new evidence neither ___ the old theory nor rendered it wholly ___. Instead, it required a ___ revision of one assumption.',[['confirmed','discarded','borrowed'],['untenable','plausible','familiar'],['targeted','wholesale','irrelevant']],[0,0,0],'The evidence falls between confirmation and rejection. Revising one assumption is targeted.'],
+  ['blank-e',2,'The author’s ___ rests on figures often cited without context. Once that context is supplied, the figures can be read in opposite ways and therefore prove ___ as evidence of a recent decline.',[['argument','silence','digression'],['decisive','ambiguous','uncontested']],[0,1],'The first blank describes a claim supported by figures. The competing interpretations make the figures ambiguous.'],
+  ['blank-f',2,'The study was praised for its ___: instead of presenting the preliminary trend as ___, the authors documented its substantial ___.',[['brevity','caution','partisanship'],['tentative','blurred','conclusive'],['uncertainty','popularity','longevity']],[1,2,0],'Documenting uncertainty instead of treating a trend as conclusive shows caution.']
+].map(([id,level,prompt,blanks,key,explanation])=>choice(id,'multiblank',level,prompt,null,key,explanation,{type:'blanks',blanks}));
+
+const structureItems=[
+  ['struct-a',1,'The town added bike parking. For example, it installed racks outside three markets.','What does the second sentence do?',['Gives an example of the change','Rejects the change','Identifies the parking costs','Reports a conflicting result'],'The racks illustrate the added parking.'],
+  ['struct-b',1,'A solar oven heated water quickly in the trial. The trial took place on a cloudless afternoon.','Why is the second sentence relevant?',['It describes a condition that may limit the finding.','It claims the water froze.','It compares the oven to another appliance.','It shows the exact heating rate.'],'A single condition limits what the result tells us about other weather.'],
+  ['struct-c',1,'Some residents supported larger parks. Others asked the city to improve existing parks before adding new ones.','How does the second sentence relate to the first?',['It introduces a different priority.','It provides a definition.','It confirms that all residents agree.','It repeats the first position.'],'The second group prioritizes improvement over expansion.'],
+  ['struct-d',2,'Increased traffic is often attributed to rising population. Yet in one city, the number of trips grew while the population fell. The authors suggest that changes in the location of jobs may account for this case.','What role does the second sentence play?',['It gives a case the common explanation does not readily account for.','It proves that population determines traffic.','It introduces an unrelated recommendation.','It presents the authors’ alternative explanation.'],'The city example motivates the alternative explanation in the third sentence.'],
+  ['struct-e',2,'An earlier study called the policy ineffective because total attendance stayed flat. A reanalysis shows attendance rising among newcomers and falling among regulars. The total concealed these opposing changes.','What is the function of the reanalysis?',['It revises an interpretation by examining subgroups.','It disputes the calculation of the total.','It argues that attendance rose for every subgroup.','It proves that the two groups had identical attendance.'],'The overall total stands, but subgroup patterns change the interpretation.'],
+  ['struct-f',2,'Both critics consider the film technically accomplished. They disagree on whether its restraint conveys grief or stifles it.','How are the views organized?',['An area of agreement is followed by a difference in judgment.','One critic is shown to reverse a view.','The author uses box-office data to evaluate the critics.','The two views are merged into a single conclusion.'],'The opening establishes common ground before isolating disagreement.']
+].map(([id,level,passage,prompt,options,explanation],index)=>{
+  const shift=(index+1)%options.length;
+  return choice(id,'structure',level,prompt,[...options.slice(shift),...options.slice(0,shift)],[(options.length-shift)%options.length],explanation,{passage});
+});
+
+const deeperQuant=[2,3,4,5,6,7].flatMap((n,index)=>{
+  const hard=index>=3;
+  const level=hard?2:1;
+  const bounds=hard?['x ≤ 0 or x ≥ '+(2*n),'0 ≤ x ≤ '+(2*n),'x < 0 or x > '+(2*n),'x ≥ '+(2*n)]:['1 < x < '+(2*n-1),'1 ≤ x ≤ '+(2*n-1),'x > '+(2*n-1),'x < 1 or x > '+(2*n-1)];
+  const shift=n%bounds.length;
+  return [
+    numeric('power-'+n,'powers',level,hard?'If '+n+'^(2x − 1) = '+n+'^'+(2*n+1)+', find x.':'Write '+n+'³ × '+n+'² as '+n+' to a single power. Enter the exponent.',
+      hard?String(n+1):'5',hard?'Set the exponents equal and solve 2x − 1 = '+(2*n+1)+'.':'Add 3 and 2 because the bases are equal.'),
+    choice('abs-'+n,'absolute',level,hard?'Which is the complete solution to |2x − '+(2*n)+'| ≥ '+(2*n)+'?':'Which is the complete solution to |x − '+n+'| < '+(n-1)+'?',
+      [...bounds.slice(shift),...bounds.slice(0,shift)],[(bounds.length-shift)%bounds.length],hard?'Divide by 2 and take the values at least '+n+' units from '+n+'. Include the endpoints.':'Take values strictly within '+(n-1)+' units of '+n+'.'),
+    numeric('set-'+n,'sets',level,hard?'A team has '+(n+2)+' members. How many choices are there for a chair and a different recorder?':'A club has '+(3*n)+' members who cycle, '+(2*n)+' who swim, and '+n+' who do both. How many do at least one activity?',
+      String(hard?(n+2)*(n+1):4*n),hard?'Select the chair, then choose the recorder from the remaining members.':'Add both group sizes and subtract the overlap.'),
+    numeric('spread-'+n,'distribution',level,hard?'A list has range '+(2*n)+' and median '+(3*n)+'. Multiply each value by 3 and subtract '+n+'. What is the new range?':'Find the median of '+[n+6,n,n+2,n+8,n+4].join(', ')+'.',
+      String(hard?6*n:n+4),hard?'Multiplying by 3 triples the range. Subtracting a fixed amount leaves it unchanged.':'Sort the values and select the third.')
+  ];
+});
+
 const essayPrompts = [
   ['schools','Schools should give students more freedom to choose what they study.'],
   ['libraries','Public libraries should devote more of their budgets to digital services than to printed collections.'],
@@ -94,6 +138,36 @@ const essayPrompts = [
   ['research','When public funds support research, researchers should prioritize questions with immediate practical applications.'],
   ['communities','Local communities should make decisions about historic buildings even when those decisions affect national interests.']
 ].map(([id,text])=>({id,text:text+' Discuss the extent to which you agree or disagree. Support your position with reasons and examples, and consider circumstances in which the claim may be more or less persuasive.'}));
+
+const hintPrompts = {
+  percent:'Write the amount you are taking the percentage of before doing any arithmetic. Recheck the base after each change.',
+  algebra:'Collect terms with the unknown together. If the question has an inequality, check the sign of any number you divide by.',
+  data:'Write total = mean × count. Work with totals before combining groups or solving for a missing value.',
+  geometry:'Draw a quick sketch and label the known dimensions. Check whether the result needs linear units, square units, or a percentage.',
+  integers:'Write the nearest smaller multiple or list the factors of the numbers given. Verify that the result meets every divisibility condition.',
+  ratio:'Convert each quantity to a common unit. For work questions, find the fraction of the job completed per hour by each machine.',
+  probability:'List favorable outcomes and the total outcomes for each event. Reduce the available count after a draw without replacement.',
+  coordinate:'Write the horizontal and vertical differences separately. If you need an intercept, plug a known point into the line equation.',
+  comparison:'Simplify the difference A − B, or try legal values on both sides of a boundary. One example alone cannot establish a universal claim.',
+  completion:'Replace the blank with a plain word of your own. Then inspect contrast or support clues before looking at the answer options.',
+  equivalence:'First discard words that do not fit the sentence. Among the remaining words, find the pair that produces equivalent meanings.',
+  reading:'Point to the precise sentence that supports your choice. Reject an option if its quantity, strength, or scope goes beyond that sentence.',
+  inference:'Identify the claim and what was actually observed. Look for a case where the observations hold but the claim could still be false.',
+  vocabulary:'Read the clause before and after the word. Replace the word with a simple paraphrase that keeps the sentence’s meaning.',
+  powers:'Rewrite both sides with a common base or simplify each root before solving.',
+  absolute:'Locate the center and distance on a number line. Check the endpoints.',
+  sets:'Sketch two overlapping circles, or choose the people for distinct roles in order.',
+  distribution:'Sort first for a median. For range, follow how the minimum and maximum move.',
+  multiblank:'Find the clearest blank and jot down a plain-language meaning. Then check the clue on the other side of the linking word.',
+  structure:'Compare the sentence with the prior claim. Ask whether it illustrates, limits, or challenges it.'
+};
+
+function practiceSignal(q,value,hints,seconds) {
+  if (hints) return 'Needed a hint';
+  if (!gradeQuestion(q,value)) return topics[q.topic].area==='Quant'?'Check setup or calculation':'Check the sentence or passage evidence';
+  if (seconds>(topics[q.topic].area==='Quant'?125:105)) return 'Practice a faster method';
+  return 'Independent answer';
+}
 
 function asFraction(value) {
   const text=String(value).trim().replace('−','-');
