@@ -64,6 +64,20 @@ const assessments=JSON.parse(vm.runInContext(`
   startSection(strong,300);
   for(const q of strong.sections[1].items) strong.sections[1].answers[q.id]=q.key;
   finishSection(strong,400);
+  const timed=newAssessment('mock',[],100,1);
+  let time=1000;
+  while(!timed.finished){
+    startSection(timed,time);
+    const section=timed.sections[timed.current];
+    for(const q of section.items) section.answers[q.id]=q.type==='numeric'?q.answer:q.key;
+    const stored=JSON.parse(JSON.stringify(timed));
+    finishSection(stored,section.deadline+1000);
+    timed.sections=stored.sections;
+    timed.current=stored.current;
+    timed.finished=stored.finished;
+    time=section.deadline+2000;
+  }
+  const timedItems=timed.sections.flatMap(section=>section.items.map(q=>[q,section.answers[q.id]]));
   const all=assessmentForms.flatMap(form=>Object.values(form).flat());
   JSON.stringify({
     sizes:blank.sections.map(s=>s.items.length),
@@ -76,6 +90,8 @@ const assessments=JSON.parse(vm.runInContext(`
     forms:Object.fromEntries(Object.entries(mockBanks).map(([key,value])=>[key,value.length])),
     alternateSizes:Object.values(alternateMockBanks).map(items=>items.length),
     alternateFirst:newAssessment('mock',[],100,1).sections[1].items[0].id!==strong.sections[1].items[0].id,
+    alternateRoutes:[timed.sections[2].route,timed.sections[4].route],
+    alternateScore:timedItems.filter(([q,response])=>gradeQuestion(q,response)).length,
     fraction:gradeQuestion({type:'numeric',answer:'1/2'},' 0.50 '),
     invalid:gradeQuestion({type:'numeric',answer:'1/2'},'1/0'),
     blanks:gradeQuestion({type:'blanks',key:[1,0]},[0,1]),
@@ -84,7 +100,8 @@ const assessments=JSON.parse(vm.runInContext(`
 `,sandbox));
 assert.deepEqual(assessments,{
   sizes:[0,12,15,12,15],times:[30,18,23,21,26],deadline:true,blankRoute:'low',strongRoute:'high',unique:true,disjoint:true,
-  forms:{q1:12,q2low:15,q2high:15,v1:12,v2low:15,v2high:15},alternateSizes:[12,15,15,12,15,15],alternateFirst:true,fraction:true,invalid:false,blanks:false,valid:true
+  forms:{q1:12,q2low:15,q2high:15,v1:12,v2low:15,v2high:15},alternateSizes:[12,15,15,12,15,15],alternateFirst:true,
+  alternateRoutes:['high','high'],alternateScore:54,fraction:true,invalid:false,blanks:false,valid:true
 });
 
 async function checkServer(check,{env={},args=[]}={}) {
@@ -172,3 +189,4 @@ await checkServer(async base=>{
 });
 
 console.log('Question bank, adaptive review, assessment routes, HTTP and mocked provider checks passed.');
+
