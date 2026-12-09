@@ -2,7 +2,7 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 159 foundation and intermediate items (18 of them on public-domain texts) plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and four full-length mock forms (336 scored mock questions, none shared with practice). The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results show raw results by section and estimated 130–170 and 0–6 scores. The AI tutor uses free services only and falls back to the built-in notes when they don't answer.
+**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 254 foundation and intermediate items (42 of them on public-domain texts) across 13 GRE question types plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and four full-length mock forms (336 scored mock questions, none shared with practice). The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results show raw results by section and estimated 130–170 and 0–6 scores. The AI tutor uses free services only and falls back to the built-in notes when they don't answer.
 
 ## Run it
 
@@ -115,7 +115,23 @@ Results show raw accuracy, blanks, time per question, route and skill breakdowns
 
 ## Reading real published prose
 
-The Practice bank includes 18 questions on six excerpts from public-domain books: Adam Smith, John Stuart Mill, Charles Darwin, Henry David Thoreau, Frederick Douglass and Mary Wollstonecraft. Each excerpt is quoted exactly from its Project Gutenberg edition and links to it. The questions and explanations are original. Real GRE passages come from published academic and literary writing, so this gives practice on authentic, older and denser prose than the generated passages. Actual GRE questions are copyrighted by ETS and are not included; POWERPREP on the Resources page is the free official source for them.
+The Practice bank includes 42 questions on 14 excerpts from public-domain books by Adam Smith, John Stuart Mill, Charles Darwin (two books), Henry David Thoreau, Frederick Douglass, Mary Wollstonecraft, James Madison, Ralph Waldo Emerson, William James, W. E. B. Du Bois, Jane Austen, Michael Faraday and John Muir. Each excerpt is quoted exactly from its Project Gutenberg edition and links to it. The questions and explanations are original. Real GRE passages come from published academic and literary writing, so this gives practice on authentic, older and denser prose than the generated passages. Actual GRE questions are copyrighted by ETS and are not included; POWERPREP on the Resources page is the free official source for them.
+
+### Real-prose Verbal sections and question-type practice
+
+Tests → "Start real-prose Verbal sections" gives two Verbal sections at real length and timing: 12 questions in 18 minutes, then 15 in 23. Each section mixes Text Completion and Sentence Equivalence with whole public-domain passages, using a new random selection each time. There is no ETS "past test" to copy: ETS doesn't release retired tests for reuse, and its questions are copyrighted. This drill is the closest honest substitute: real published prose with GRE-format questions.
+
+Practice → "Practice by GRE question type" lists every format with its count and serves unseen questions first:
+
+- Text Completion with one, two and three blanks
+- Sentence Equivalence
+- Reading Comprehension: single answer, select all, and select a sentence
+- short arguments and vocabulary in context
+- Quantitative Comparison
+- Multiple Choice with one answer or select all
+- Numeric Entry
+
+The bank was weakest in completions, equivalences, comparisons and arguments, so 71 original items were added in those formats, with answer positions rotated.
 
 ## Games and breaks
 
