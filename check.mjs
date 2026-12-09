@@ -9,7 +9,8 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js'];
+const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js',
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js')];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -20,6 +21,43 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 for (const asset of assets) vm.runInContext(asset,sandbox);
+const vocabularyChecks=JSON.parse(vm.runInContext(`
+  const now=Date.UTC(2026,11,10);
+  const firstVocab=targetCards[0];
+  const recalled=vocabSchedule(null,'got','meaning',now);
+  const next=vocabDirection(recalled);
+  const recalledReverse=vocabSchedule(recalled,'got',next,now+vocabDay);
+  const miss=vocabSchedule(recalledReverse,'again','meaning',now+2*vocabDay);
+  const reviewDue=vocabSession(targetCards,{[firstVocab.term]:{due:10},[targetCards[30].term]:{due:5}},now);
+  JSON.stringify({
+    terms:targetCards.length,
+    numbered:vocabularyRows.filter(row=>row.label!==null).length,
+    pages:new Set(vocabularyRows.map(row=>row.page)).size,
+    alternate:targetCards.find(card=>card.term==='lucid').sources.length,
+    firstDue:recalled.due-now,
+    next,
+    recalledBoth:recalledReverse.meaning>0&&recalledReverse.word>0,
+    missDue:miss.due-now-2*vocabDay,
+    hardDue:vocabSchedule(null,'hard','meaning',now).due-now,
+    normalized:vocabNormalize('  LION’S   SHARE  '),
+    priorities:reviewDue.slice(0,2).map(card=>card.term),
+    dueFirst:reviewDue[0].term===targetCards[30].term && reviewDue[1].term===firstVocab.term,
+    futureSkipped:!vocabSession(targetCards,{[firstVocab.term]:{due:now+1}},now).includes(firstVocab)
+  });
+`,sandbox));
+assert.equal(vocabularyChecks.terms,1297);
+assert.equal(vocabularyChecks.numbered,1205);
+assert.equal(vocabularyChecks.pages,29);
+assert.equal(vocabularyChecks.alternate,2);
+assert.equal(vocabularyChecks.firstDue,86400000);
+assert.equal(vocabularyChecks.next,'word');
+assert.equal(vocabularyChecks.recalledBoth,true);
+assert.equal(vocabularyChecks.missDue,600000);
+assert.equal(vocabularyChecks.hardDue,14400000);
+assert.equal(vocabularyChecks.normalized,"lion's share");
+assert.equal(vocabularyChecks.dueFirst,true);
+assert.equal(vocabularyChecks.futureSkipped,true);
+console.log('Target vocabulary counts, both recall directions, and spaced reviews passed.');
 const checks = vm.runInContext(script.replace("go('Today');","") + `
   const foundation=questions.find(q=>q.id==='p1');
   const second=questions.find(q=>q.id==='p3');
@@ -220,6 +258,12 @@ const providerStub=`
       assert.equal(options.headers.Authorization,'Bearer deepseek-fixture');
       const exercise=JSON.parse(payload.messages[1].content);
       assert.equal(exercise.search,false);
+      if(exercise.mode==='vocabulary'){
+        assert.equal(exercise.word,'adumbrate');
+        assert.equal(exercise.language,'English');
+        assert.match(exercise.references[0].body,/foreshadow/);
+        return Response.json({choices:[{message:{content:'Sketch in outline. ['+exercise.references[0].id+']'}}]});
+      }
       if (exercise.text==='Can you check my next step?') {
         assert.equal(exercise.conversation[0].guidance,'One next-step hint');
         return Response.json({choices:[{message:{content:'Check the percentage base again.'}}]});
@@ -260,6 +304,12 @@ await checkServer(async base=>{
   assert.deepEqual(await (await request('Find official practice.',{search:true})).json(),{answer:'Official practice materials',sources:[{url:'https://www.ets.org/gre/',title:'ETS'}]});
   assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,200);
   assert.equal((await request('Tiny draft.',{mode:'essay'})).status,400);
+  const vocabResponse=await request('What does this mean?',{mode:'vocabulary',word:'  Adumbrate ',language:'English + Nepali',search:true});
+  assert.equal(vocabResponse.status,200);
+  const wordSource=(await vocabResponse.json()).sources[0];
+  assert.match(wordSource.title,/adumbrate/);
+  assert.match(await (await fetch(base+wordSource.url,{headers})).text(),/PDF page 1/);
+  assert.equal((await request('What is this?',{mode:'vocabulary',word:'not-found-word'})).status,400);
   assert.equal((await request('Simulate provider failure')).status,502);
 },{
   args:['--import',stubModule],

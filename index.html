@@ -10,6 +10,7 @@
 .data-table{width:100%;border-collapse:collapse;margin:.8rem 0 1.2rem;text-align:left}.data-table caption{font-weight:650;text-align:left;margin-bottom:.35rem}.data-table th,.data-table td{padding:.45rem .5rem;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .coach-thread{display:grid;gap:.65rem;margin:1rem 0}.coach-thread .feedback{margin-top:0}.coach-message{border:1px solid var(--line);border-radius:.5rem;padding:.7rem 1rem}.coach-message p{margin:.25rem 0;white-space:pre-wrap}.coach-thread:empty{display:none}.coach-field{min-height:5rem}
 .library-controls{display:flex;flex-wrap:wrap;gap:.55rem;margin:1rem 0}.library-search{display:block;margin:1rem 0}.library-search input{display:block;width:min(36rem,100%);margin-top:.35rem;padding:.5rem;border:1px solid #879b8c;border-radius:.4rem;font:inherit}.course-card{max-width:760px}.course-note{margin:1rem 0;padding:.9rem 1rem;border-radius:.55rem;background:#edf0e3}.lesson-example{background:#f2ead7;padding:1rem 1.2rem;border-radius:.65rem;margin:1.2rem 0}.lesson-example li{margin:.5rem 0}.lesson-check{padding:.8rem 1rem;border:1px solid var(--line);border-radius:.55rem;margin:1rem 0}.lesson-check summary{font-weight:650}.book-row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.book-row:last-child{border-bottom:0}.book-row button{text-align:left}.word-card{max-width:37rem}.word-card summary{cursor:pointer}.word-card p{min-height:2rem}.status-line{margin:.25rem 0;color:var(--muted)}
+.vocab-controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.vocab-card{background:#edf0e3;border-radius:.65rem;padding:1rem 1.1rem;margin:.8rem 0}.vocab-card h3{font-size:1.65rem}.vocab-card ul{padding-left:1.35rem}.vocab-results{display:grid;gap:.6rem;margin-top:1rem}.vocab-results summary{cursor:pointer;padding:.5rem 0}.vocab-typing{display:block;margin:.8rem 0}.vocab-typing input{display:block;width:100%;margin-top:.35rem}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav></div></header>
 <main id="main" tabindex="-1"></main>
@@ -17,6 +18,11 @@
 <script src="./learning.js"></script>
 <script src="./advanced.js"></script>
 <script src="./assessment.js"></script>
+<script src="./vocabulary/target-1.js"></script>
+<script src="./vocabulary/target-2.js"></script>
+<script src="./vocabulary/target-3.js"></script>
+<script src="./vocabulary/target-4.js"></script>
+<script src="./vocabulary/review.js"></script>
 <script>
 'use strict';
 const sources = [
@@ -373,8 +379,9 @@ function tutorPanel(card,context,readEssay){
     if (!available?.tutor || panelVisit!==visit) return;
     const panel=element('details');
     const research=context.mode==='research';
+    const vocabulary=context.mode==='vocabulary';
     if (research && !available.webSearch) return;
-    panel.append(element('summary',context.mode==='essay'?'Get AI writing feedback':research?'Search official study resources':'Ask the AI coach'));
+    panel.append(element('summary',context.mode==='essay'?'Get AI writing feedback':research?'Search official study resources':vocabulary?'Ask about this word’s usage':'Ask the AI coach'));
     const form=element('form');
     const field=element('textarea','','coach-field');
     field.maxLength=1500;
@@ -385,7 +392,7 @@ function tutorPanel(card,context,readEssay){
     search.type='checkbox';
     const searchLabel=element('label','','choice');
     searchLabel.append(search,element('span','Look up official study resources'));
-    if (!readEssay && available.webSearch && !research) form.append(searchLabel);
+    if (!readEssay && available.webSearch && !research && !vocabulary) form.append(searchLabel);
     form.append(element('p',readEssay?'Your current draft is sent to the AI service for feedback.':research?'Your search is sent to the AI service.':'Your question, current exercise, recent messages, and a short study summary are sent to the AI service.','muted'));
     const send=element('button',readEssay?'Review draft':research?'Search resources':'Ask for guidance','primary');
     const transcript=element('div','','coach-thread');
@@ -405,7 +412,7 @@ function tutorPanel(card,context,readEssay){
       send.disabled=true;
       output.textContent='Reading your work…';
       try {
-        const recentWork=readEssay || research ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted,seconds,signal})=>({topic:topics[topic]?.name||topic,correct,hinted,seconds,signal}));
+        const recentWork=readEssay || research || vocabulary ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted,seconds,signal})=>({topic:topics[topic]?.name||topic,correct,hinted,seconds,signal}));
         const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,conversation:conversation.slice(-3),language:learner.language,search:research||search.checked}),signal:AbortSignal.timeout(105000)});
         const data=await response.json();
         if (!response.ok) throw new Error(data.error || 'The AI tutor is unavailable.');
@@ -1002,7 +1009,7 @@ function referenceView(){
   card.append(references);
   main.append(card);
 }
-function vocabularyView(){
+function starterVocabularyView(root=main){
   const card=element('article','','word-card');
   const panel=element('div');
   const navigation=element('div','','actions');
@@ -1035,8 +1042,147 @@ function vocabularyView(){
     draw();
   }
   card.append(element('h2','Vocabulary cards'),element('p','Use the sentence to predict the meaning before you reveal it.'),progress,panel,navigation);
-  main.append(card);
+  root.append(card);
   draw();
+}
+function vocabularyView(){
+  const card=element('article');
+  const reviews=learner.targetWordReview ||= {};
+  const status=element('p','','status-line');
+  status.setAttribute('aria-live','polite');
+  const controls=element('div','','vocab-controls');
+  const panel=element('div');
+  let round=[],cursor=0;
+  function updateStatus(){
+    const seen=targetCards.filter(item=>reviews[item.term]);
+    const due=seen.filter(item=>reviews[item.term].due<=Date.now()).length;
+    const both=seen.filter(item=>reviews[item.term].meaning>0&&reviews[item.term].word>0).length;
+    status.textContent=seen.length+' of '+targetCards.length+' studied · '+due+' due · '+both+' recalled both ways';
+  }
+  const review=button('Start spaced review',()=>beginRound(targetCards),true);
+  function beginRound(cards){
+    round=vocabSession(cards,reviews);
+    cursor=0;
+    if(round.length) drawRecall(true);
+    else panel.replaceChildren(element('p','You’re caught up for these words. New reviews will appear when they’re due.'));
+  }
+  controls.append(review,button('Browse target words',drawBrowse),button('Starter vocabulary',()=>{
+    panel.replaceChildren();
+    starterVocabularyView(panel);
+  }));
+  card.append(element('h2','Target vocabulary'),element('p','Recall the answer before revealing it. Words you miss return sooner, and each word is tested in both directions.'),status,controls,panel);
+  main.append(card);
+  updateStatus();
+  drawBrowse();
+  function meanings(item){
+    const list=element('ul');
+    for(const sense of item.senses) list.append(element('li',sense));
+    return list;
+  }
+  function sourceNotes(item){
+    const notes=element('details','','lesson-check');
+    notes.append(element('summary','PDF notes and page references'));
+    for(const original of item.sources){
+      const correction=original.reviewed?' · study meaning edited':'';
+      notes.append(element('p','Page '+original.page+(original.label===null?' · related term':' · entry '+original.label)+correction,'muted'),
+        element('p',original.notes));
+    }
+    return notes;
+  }
+  function drawRecall(focus=false){
+    const item=round[cursor];
+    if(!item){
+      panel.replaceChildren(element('p','Review complete. Your next review dates are saved.'));
+      review.focus();
+      return;
+    }
+    const direction=vocabDirection(reviews[item.term]);
+    const box=element('section','','vocab-card');
+    const prompt=element('h3',direction==='meaning'?'Recall the meaning':'Recall the word');
+    prompt.tabIndex=-1;
+    box.append(element('p','Word '+(cursor+1)+' of '+round.length,'label'),prompt);
+    box.append(direction==='meaning'?element('p',item.term):meanings(item));
+    const answer=element('input');
+    answer.type='text';
+    answer.autocomplete='off';
+    answer.spellcheck=false;
+    const label=element('label',direction==='meaning'?'Type your meaning or say it aloud':'Type the word or say it aloud','vocab-typing');
+    label.append(answer);
+    const reveal=button('Reveal and check',()=>{
+      const typed=answer.value.trim();
+      label.remove();
+      reveal.remove();
+      const solution=element('div','','feedback');
+      solution.append(element('h3',direction==='meaning'?'English meaning':item.term));
+      if(direction==='meaning') solution.append(meanings(item));
+      if(typed) solution.append(element('p',direction==='word'&&(vocabNormalize(typed)===item.term)?'Exact match.':'Your recall: '+typed));
+      solution.append(sourceNotes(item));
+      tutorPanel(solution,{mode:'vocabulary',word:item.term,topic:'GRE vocabulary'});
+      const ratings=element('div','','vocab-controls');
+      for(const [rating,title] of [['again','Again'],['hard','Hard'],['got','Got it']]){
+        ratings.append(button(title,()=>{
+          reviews[item.term]=vocabSchedule(reviews[item.term],rating,direction);
+          save();
+          updateStatus();
+          cursor++;
+          drawRecall(true);
+        },rating==='got'));
+      }
+      box.append(solution,ratings);
+      ratings.firstChild.focus();
+    },true);
+    answer.addEventListener('keydown',event=>{
+      if(event.key==='Enter'){event.preventDefault();reveal.click();}
+    });
+    box.append(label,reveal);
+    panel.replaceChildren(box);
+    if(focus) prompt.focus();
+  }
+  function drawBrowse(){
+    const input=element('input');
+    input.type='search';
+    input.placeholder='Search words or meanings';
+    const label=element('label','Find a word','library-search');
+    label.append(input);
+    const pages=element('select');
+    const anywhere=element('option','All PDF pages');
+    anywhere.value='';
+    pages.append(anywhere);
+    for(let n=1;n<=29;n++){
+      const item=element('option','PDF page '+n);
+      item.value=String(n);
+      pages.append(item);
+    }
+    const filter=element('label','Source page');
+    filter.append(pages);
+    const tally=element('p','','status-line');
+    tally.setAttribute('aria-live','polite');
+    const results=element('div','','vocab-results');
+    let match=[];
+    const matchingReview=button('Review matching words',()=>beginRound(match));
+    let limit=24;
+    function draw(){
+      const query=vocabNormalize(input.value);
+      match=targetCards.filter(item=>(!pages.value||item.sources.some(row=>row.page===Number(pages.value)))&&
+        (!query||item.term.includes(query)||item.senses.some(gloss=>vocabNormalize(gloss).includes(query))));
+      matchingReview.hidden=!query&&!pages.value;
+      matchingReview.disabled=!vocabSession(match,reviews).length;
+      tally.textContent=match.length===1?'1 term':match.length+' terms';
+      const cards=match.slice(0,limit).map(item=>{
+        const container=element('details','','lesson-check');
+        container.append(element('summary',item.term),meanings(item),sourceNotes(item),
+          button('Recall this word',()=>{round=[item];cursor=0;drawRecall(true)}));
+        return container;
+      });
+      if(match.length>limit) cards.push(button('Show more words',()=>{limit+=24;draw()}));
+      results.replaceChildren(...cards);
+    }
+    for(const [field,event] of [[input,'input'],[pages,'change']]){
+      field.addEventListener(event,()=>{limit=24;draw()});
+    }
+    panel.replaceChildren(label,filter,tally,matchingReview,results);
+    draw();
+  }
 }
 function progress(){
   const card=element('article');

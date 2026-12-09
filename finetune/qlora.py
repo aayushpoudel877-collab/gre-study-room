@@ -35,9 +35,10 @@ def encode_training_row(tokenizer, row, max_length):
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["validate", "train", "compare", "reveal"])
+    parser.add_argument("--dataset", choices=["gre", "vocabulary"], default="gre")
     parser.add_argument("--base", default=DEFAULT_BASE)
     parser.add_argument("--revision", default="main", help="An immutable Hugging Face model commit for reproducible runs")
-    parser.add_argument("--output", default=str(ROOT / "runs" / "gre-coach"))
+    parser.add_argument("--output")
     parser.add_argument("--max-length", type=int, default=1536)
     parser.add_argument("--epochs", type=int, default=3)
     return parser.parse_args()
@@ -45,7 +46,7 @@ def parse_args():
 
 def main():
     args = parse_args()
-    output = Path(args.output)
+    output = Path(args.output) if args.output else ROOT / "runs" / ("gre-vocabulary" if args.dataset == "vocabulary" else "gre-coach")
     if args.command == "reveal":
         grades = json.loads((output / "grades.json").read_text(encoding="utf-8"))
         key = json.loads((output / "comparison-key.json").read_text(encoding="utf-8"))
@@ -56,10 +57,13 @@ def main():
             totals["tie" if winner == "tie" else key[case][winner]] += 1
         print(json.dumps(totals, indent=2))
         return
-    train = load_rows("train", True)
-    heldout = load_rows("heldout", False)
+    prefix = "vocabulary-" if args.dataset == "vocabulary" else ""
+    train = load_rows(prefix + "train", True)
+    heldout = load_rows(prefix + "heldout", False)
     if set(row["id"] for row in train) & set(row["id"] for row in heldout):
         raise ValueError("Training and evaluation overlap")
+    if args.dataset == "vocabulary" and set(row["term"] for row in train) & set(row["term"] for row in heldout):
+        raise ValueError("Vocabulary training and evaluation share a headword")
     if args.command == "validate":
         print(f"Validated {len(train)} training conversations and {len(heldout)} held-out prompts.")
         return
@@ -110,14 +114,16 @@ def main():
         tokenizer.save_pretrained(adapter)
         metadata = {
             "base": args.base, "revision": args.revision, "resolved_commit": model.config._commit_hash,
-            "epochs": args.epochs, "training_rows": len(train),
-            "training_data_sha256": hashlib.sha256((ROOT / "data" / "train.jsonl").read_bytes()).hexdigest(),
+            "epochs": args.epochs, "training_rows": len(train), "dataset": args.dataset,
+            "training_data_sha256": hashlib.sha256((ROOT / "data" / (prefix + "train.jsonl")).read_bytes()).hexdigest(),
         }
         (output / "training.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
         print(f"Adapter saved to {adapter}")
         return
 
     metadata = json.loads((output / "training.json").read_text(encoding="utf-8"))
+    if metadata.get("dataset", "gre") != args.dataset:
+        raise ValueError("Compare with the same dataset used for training.")
     if metadata["base"] != args.base or metadata["resolved_commit"] != model.config._commit_hash:
         raise ValueError("Comparison requires the same immutable base revision recorded in training.json.")
     model = PeftModel.from_pretrained(model, adapter).eval()

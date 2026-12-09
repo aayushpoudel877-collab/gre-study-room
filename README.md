@@ -36,6 +36,16 @@ Open **Learn** and choose a course area, search for a topic, or resume the last 
 
 All course text, examples, and self-checks are included in `learning.js` and work without a model account. The Resources screen links to ETS for official materials and benchmarks.
 
+### Target vocabulary from the study PDF
+
+Open **Learn → Vocabulary cards** for the Target Vocabulary deck. The source file named `GRE_Vocab_28_Page_Target.pdf` contains 29 actual PDF pages. The import preserves 1,205 numbered entries and adds 112 separately defined related terms. Repeated headwords are combined into 1,297 cards with their alternate senses and source notes. You can search words and meanings, filter by PDF page, or review matching words as a session. Source numbering has gaps and repeats, so page and entry references are retained as printed.
+
+Each session picks due cards before new cards. Attempt the answer before revealing it. Rate recall **Again** (10 minutes), **Hard** (4 hours), or **Got it** (1 to 120 days as successful reviews accumulate). Reviews prioritize the weaker direction for each word, and the progress counter shows words recalled both ways. The original starter cards remain accessible. Progress is stored in the browser. When a tutor provider is configured, **Ask about this word’s usage** grounds its answer in the target card’s English meanings and page reference.
+
+The source notes preserve the supplied text, so they can differ from edited study meanings. Targeted corrections cover some obvious spelling and meaning errors. Entries were not individually checked against a dictionary, so consult the page reference when a gloss is unclear.
+
+Run `node finetune/build-vocabulary.mjs` to generate the provenance corpus plus chat JSONL for 1,273 training headwords and 24 held-out headwords. All headwords are available for study. The held-out split is by normalized headword, including its repeated source entries. Run the QLoRA notebook with `dataset = 'vocabulary'` or pass `--dataset vocabulary` to the trainer and comparison. This vocabulary dataset is separate from the original general GRE coaching set.
+
 ### Advanced practice and research
 
 - **Learn → Advanced methods** teaches multi-constraint arithmetic, conditional counting, quantitative comparison, competing explanations, and close Verbal distractors. Each lesson has an advanced worked example, a self-check, and a route to practice.

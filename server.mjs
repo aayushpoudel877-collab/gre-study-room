@@ -4,12 +4,14 @@ import { timingSafeEqual } from 'node:crypto';
 import { corpus, resources } from './research-data.mjs';
 import { createRetriever, trainTopicModel } from './retrieval.mjs';
 import { tutorMessages } from './tutor-contract.mjs';
+import vocabulary from './vocabulary/review.js';
 
 const pages = new Map(await Promise.all([
   ['/index.html','text/html; charset=utf-8'],
   ['/curriculum.js','text/javascript; charset=utf-8'],
   ['/learning.js','text/javascript; charset=utf-8'],
   ['/advanced.js','text/javascript; charset=utf-8'],
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>['/vocabulary/'+name+'.js','text/javascript; charset=utf-8']),
   ['/assessment.js','text/javascript; charset=utf-8']
 ].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
 const apiKey = process.env.OPENAI_API_KEY?.trim();
@@ -36,6 +38,8 @@ let inFlight = 0;
 const requestLimit = 60;
 const retrieve=createRetriever(trainTopicModel());
 const notesById=new Map(corpus.map(note=>[note.id,note]));
+const wordNotes=new Map(vocabulary.targetCards.map(card=>[card.term,vocabulary.vocabReference(card)]));
+for(const note of wordNotes.values()) notesById.set(note.id,note);
 
 function escapeHtml(value){
   return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -68,7 +72,7 @@ async function readInput(req) {
     chunks.push(chunk);
   }
   const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  if (!['essay','coach','research'].includes(body?.mode)) throw new Error('Select an exercise or a resource lookup.');
+  if (!['essay','coach','research','vocabulary'].includes(body?.mode)) throw new Error('Select an exercise, a word, or a resource lookup.');
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   const essay = body.mode === 'essay';
   if (text.length < (essay ? 150 : 1) || text.length > (essay ? 11000 : 1500)) throw new Error('Check the length of your submission.');
@@ -77,20 +81,23 @@ async function readInput(req) {
     seconds:Number.isFinite(item.seconds)?Math.max(0,Math.min(7200,item.seconds)):null,
     signal:typeof item.signal==='string'?item.signal.slice(0,80):''
   })) : [];
-  const conversation=body.mode==='coach' && Array.isArray(body.conversation)?body.conversation.slice(-3).filter(turn=>
+  const conversation=['coach','vocabulary'].includes(body.mode) && Array.isArray(body.conversation)?body.conversation.slice(-3).filter(turn=>
     typeof turn?.question==='string' && typeof turn?.guidance==='string').map(turn=>({
     question:turn.question.slice(0,700),guidance:turn.guidance.slice(0,1400)
   })):[];
+  const word=body.mode==='vocabulary'&&typeof body.word==='string'?vocabulary.vocabNormalize(body.word):null;
+  if(body.mode==='vocabulary' && !wordNotes.has(word)) throw new Error('Choose a word from the target deck.');
   return {
     mode:body.mode,
+    ...(word?{word}:{}),
     text,
     exercise:typeof body.prompt === 'string' ? body.prompt.slice(0,2500) : '',
     skill:typeof body.topic === 'string' ? body.topic.slice(0,120) : '',
     options:Array.isArray(body.options) ? body.options.slice(0,6).map(option=>String(option).slice(0,300)) : [],
-    language:body.language==='English + Nepali' ? body.language : 'English',
+    language:!word&&body.language==='English + Nepali' ? body.language : 'English',
     recentWork,
     conversation,
-    search:body.mode==='research' || (!essay && body.search===true)
+    search:body.mode==='research' || (body.mode==='coach' && body.search===true)
   };
 }
 
@@ -117,7 +124,7 @@ function collectOutput(response) {
 
 async function coach(input) {
   const essay = input.mode === 'essay';
-  const notes=input.search?[]:retrieve(essay?'issue essay rubric thesis argument revision':[
+  const notes=input.mode==='vocabulary'?[wordNotes.get(input.word)]:input.search?[]:retrieve(essay?'issue essay rubric thesis argument revision':[
     input.skill,input.exercise,input.text
   ].filter(Boolean).join(' '));
   const payloadInput={...input,references:notes.map(({id,title,body})=>({id,title,body}))};
