@@ -149,7 +149,7 @@ assert.equal(vm.runInContext(`
 `,sandbox),'percent');
 
 const assessments=JSON.parse(vm.runInContext(`
-  const blank=newAssessment('mock',[],100);
+  const blank=newAssessment('mock',[],100,0,['essay','v1','v2','q1','q2']);
   const end=[100,200,300,400,500];
   let visited=0;
   while(!blank.finished){
@@ -157,13 +157,13 @@ const assessments=JSON.parse(vm.runInContext(`
     startSection(blank,now);
     finishSection(blank,now+9999999);
   }
-  const strong=newAssessment('mock',[],100);
+  const strong=newAssessment('mock',[],100,0,['essay','v1','v2','q1','q2']);
   startSection(strong,100);
   finishSection(strong,200);
   startSection(strong,300);
   for(const q of strong.sections[1].items) strong.sections[1].answers[q.id]=q.key;
   finishSection(strong,400);
-  const timed=newAssessment('mock',[],100,1);
+  const timed=newAssessment('mock',[],100,1,['essay','v1','v2','q1','q2']);
   let time=1000;
   while(!timed.finished){
     startSection(timed,time);
@@ -188,7 +188,7 @@ const assessments=JSON.parse(vm.runInContext(`
     disjoint:!all.some(q=>questions.some(practice=>practice.id===q.id || practice.prompt===q.prompt && practice.passage===q.passage && q.type!=='numeric')),
     forms:Object.fromEntries(Object.entries(mockBanks).map(([key,value])=>[key,value.length])),
     alternateSizes:Object.values(alternateMockBanks).map(items=>items.length),
-    alternateFirst:newAssessment('mock',[],100,1).sections[1].items[0].id!==strong.sections[1].items[0].id,
+    alternateFirst:newAssessment('mock',[],100,1,['essay','v1','v2','q1','q2']).sections[1].items[0].id!==strong.sections[1].items[0].id,
     alternateRoutes:[timed.sections[2].route,timed.sections[4].route],
     alternateScore:timedItems.filter(([q,response])=>gradeQuestion(q,response)).length,
     fraction:gradeQuestion({type:'numeric',answer:'1/2'},' 0.50 '),
@@ -232,6 +232,30 @@ assert.deepEqual(modelChecks,{
   topScore:{score:170,low:166,high:170},lowRouteCap:163,floor:130,routeMatters:true,
   essays:[0,1,6,2.5],calc:[14,20,-1.5,1,null,null,null]
 });
+const layoutChecks=JSON.parse(vm.runInContext(`
+  let seed=7;
+  const random=()=>(seed=(seed*48271)%2147483647)/2147483647;
+  const layouts=Array.from({length:400},()=>mockLayout(random));
+  const shuffled=newAssessment('mock',questions,100,0,['essay','qx','q1','v1','q2','v2'],random);
+  const unscored=shuffled.sections[1];
+  for(const section of shuffled.sections){
+    startSection(shuffled,shuffled.current+1000);
+    if(section.id==='q1') for(const q of section.items) section.answers[q.id]=q.type==='numeric'?q.answer:q.key;
+    finishSection(shuffled,shuffled.current+2000);
+  }
+  JSON.stringify({
+    essayFirst:layouts.every(layout=>layout[0]==='essay' && layout.length===6),
+    ordered:layouts.every(layout=>layout.indexOf('v1')<layout.indexOf('v2') && layout.indexOf('q1')<layout.indexOf('q2')),
+    oneUnscored:layouts.every(layout=>layout.filter(id=>id.endsWith('x')).length===1),
+    distinctOrders:new Set(layouts.map(layout=>layout.join())).size,
+    unscoredSize:unscored.items.length,
+    unscoredQuant:unscored.items.every(q=>topics[q.topic].area==='Quant'),
+    unscoredFromPractice:unscored.items.every(q=>questions.includes(q)),
+    routes:[shuffled.sections.find(s=>s.id==='q2').route,shuffled.sections.find(s=>s.id==='v2').route],
+    finished:Boolean(shuffled.finished)
+  });
+`,sandbox));
+assert.deepEqual(layoutChecks,{essayFirst:true,ordered:true,oneUnscored:true,distinctOrders:60,unscoredSize:12,unscoredQuant:true,unscoredFromPractice:true,routes:['high','low'],finished:true});
 console.log('Mastery tracing, correctness model, scaled estimates and calculator checks passed.');
 
 async function checkServer(check,{env={},args=[]}={}) {

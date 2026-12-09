@@ -549,12 +549,12 @@ function tests(){
     card.append(element('p',learner.assessment.mode==='mock'?'You have a mock in progress.':'You have a drill in progress.'),
       button('Resume test',openAssessment,true));
   } else {
-    card.append(element('p','Build pacing with a 15-minute mixed drill, or take a 1 hour 58 minute full-length practice test. The clock runs even if you leave the page.'));
+    card.append(element('p','Build pacing with a 15-minute mixed drill, or take a full-length practice test: the 1 hour 58 minute exam plus one unscored section, in a random order after the essay, as on the real GRE. You are not told which section is unscored. The clock runs even if you leave the page.'));
     const actions=element('div','','actions');
     for (const [mode,title,form] of [['drill','Start mixed drill',0],['advanced','Start advanced drill',0],
       ...assessmentForms.map((bank,index)=>['mock','Start mock '+(index+1)+((learner.completedForms||[]).includes(index)?' again':''),index])]){
       actions.append(button(title,()=>{
-        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():[],Date.now(),form);
+        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():mode==='mock'?questions:[],Date.now(),form);
         if(mode==='mock') learner.assessment.essayPrompt=essayPrompts[5+form].text;
         save();
         openAssessment();
@@ -588,7 +588,7 @@ function capturePace(section,now=Date.now()){
   section.cursorSince=end;
 }
 function recordCompleted(session){
-  const all=session.sections.flatMap(section=>section.items.map(q=>[q,section]));
+  const all=session.sections.filter(section=>!section.unscored).flatMap(section=>section.items.map(q=>[q,section]));
   const correct=all.filter(([q,section])=>gradeQuestion(q,section.answers[q.id])).length;
   learner.testHistory=[...(learner.testHistory||[]),{mode:session.mode,form:session.form,finished:session.finished,count:all.length,correct}].slice(-8);
   if (session.mode==='mock') learner.completedForms=[...new Set([...(learner.completedForms||[]),session.form||0])];
@@ -649,8 +649,10 @@ function openAssessment(){
   if (section.deadline && section.deadline<=Date.now()) return completeSection(session);
   go('Tests',()=>{
     const card=element('article');
-    const title=element('h1',section.title);
+    // Mock headers show only the measure, so the unscored section looks like any other, as on the real test.
+    const title=element('h1',session.mode==='mock'?section.title.split(' · ')[0]:section.title);
     card.append(title);
+    if (session.mode==='mock') card.append(element('p','Section '+(session.current+1)+' of '+session.sections.length,'muted'));
     if (!section.deadline){
       card.append(element('p',section.items.length+' questions · '+section.minutes+' minutes'));
       if (section.id==='essay') card.lastChild.textContent='One essay · 30 minutes';
@@ -765,7 +767,7 @@ function assessmentResults(session){
       card.append(element('p','Mock '+((session.form||0)+1)+' · '+new Date(session.finished).toLocaleDateString(),'muted'));
       const estimates=element('div','','score-estimates');
       for (const measure of ['v','q']){
-        const [first,second]=session.sections.filter(section=>section.id[0]===measure);
+        const [first,second]=[measure+'1',measure+'2'].map(id=>session.sections.find(section=>section.id===id));
         const count=section=>section.items.filter(q=>gradeQuestion(q,section.answers[q.id])).length;
         const estimate=scaledEstimate(count(first),count(second),second.route);
         estimates.append(element('p',(measure==='v'?'Verbal':'Quant')+' estimate: '+estimate.score+' (likely '+estimate.low+'–'+estimate.high+')'));
@@ -787,6 +789,7 @@ function assessmentResults(session){
     }
     for (const section of session.sections){
       card.append(element('h2',section.title));
+      if (section.unscored) card.append(element('p','This section did not count toward the estimates, just as the unscored section on the real test does not count.','muted'));
       if (section.id==='essay'){
         card.append(element('blockquote',session.essayPrompt),element('p',section.essay||'No draft submitted.','answer'));
         if (section.essay) tutorPanel(card,{mode:'essay',prompt:session.essayPrompt},()=>section.essay);
