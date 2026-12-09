@@ -2,7 +2,7 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 141 foundation and intermediate items plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and four full-length mock forms (336 scored mock questions, none shared with practice). The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results show raw results by section and estimated 130–170 and 0–6 scores. The AI tutor uses free services only and falls back to the built-in notes when they don't answer.
+**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 159 foundation and intermediate items (18 of them on public-domain texts) plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and four full-length mock forms (336 scored mock questions, none shared with practice). The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results show raw results by section and estimated 130–170 and 0–6 scores. The AI tutor uses free services only and falls back to the built-in notes when they don't answer.
 
 ## Run it
 
@@ -25,7 +25,16 @@ The tutor sends chat requests to one OpenAI-compatible endpoint. Nothing in the 
 | `GRE_AI_API_KEY` | empty | Only for endpoints that need a key, such as Groq. Set it as an environment variable; the browser never sees it. |
 | `GRE_AI` | on | Set to `off` to skip AI calls. The tutor then answers with the matching study notes. |
 
-The free Pollinations tier is shared and sometimes rate-limited. When the endpoint fails, times out, or returns a quota notice, the server answers with the retrieved study notes and the page says so. The tutor sends the learner's question, the current exercise and a short summary of recent answers (or the essay draft) to the configured service. To put the app on a public host, set a random `GRE_TUTOR_ACCESS_TOKEN` and sign in as `student` with that token. Learning records and drafts stay in the browser.
+The free Pollinations tier is shared and sometimes rate-limited. When the endpoint fails, times out, or returns a quota notice, the server answers with the retrieved study notes and the page says so. The tutor sends the learner's question, the current exercise and a short summary of recent answers (or the essay draft) to the configured service. To put the app on a public host, set a random `GRE_TUTOR_ACCESS_TOKEN` and sign in as `student` with that token. Learning records and drafts stay in the browser unless the learner turns on sync.
+
+### Progress sync and the database
+
+On the Progress page, "Turn on sync" saves the learner's progress to the server's database under a random 32-character code. Entering that code on another device loads the same progress. The code is the only key, so anyone who has it can read and change that progress; the page says so.
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `GRE_DB_PATH` | `./data/progress.db` | A SQLite file, using the SQLite built into Node 22.13 or later. Nothing to install or pay for. Docker keeps it in the `progress` volume. |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | empty | Set both to store progress in a free Turso database (hosted SQLite) instead of the local file. Create the database and token in your own Turso account; the server talks to Turso over HTTPS, so no driver is needed. |
 
 ## What the learner should experience
 
@@ -98,11 +107,31 @@ Serve the vetted adapter over a trusted HTTPS endpoint or on the same host's loo
 
 The four mock forms follow the format ETS has used since September 22, 2023: about 1 hour 58 minutes, the Issue essay first, then two Verbal and two Quant sections. As on the real test, the order after the essay is random. Each measure's first section always comes before its second, and one unscored section (12 Verbal or 12 Quant questions) appears at a random point after the essay. Section headers show only the measure and "Section 3 of 6", so you can't tell which section is unscored until the review. The unscored questions come from the practice bank, so the mock forms stay unseen, and they don't count toward the estimates. The second section of each measure depends on the first: 8 or more correct out of 12 gives the harder second section. The test screen has the same tools as the real one: Mark, Review (a list of every question in the section, showing which are answered and marked, where you can jump to any of them), Back, Next, and Hide Time. Within a section you can skip questions and come back to them. Each section submits itself when its clock runs out, and the clock keeps running if you leave the page. Quant sections open with Quantitative Comparison questions, followed by five-option multiple choice, numeric entry, a select-all question and a data table. The Quant calculator works like the one on the test: four operations with order of operations, parentheses, square root, sign change, memory keys, and **Transfer display** to copy the result into a numeric-entry box.
 
-Mocks 3 and 4 add Reading Comprehension in every format ETS lists: single-answer questions with five choices, select-all questions with three choices, and select-in-passage questions, where you click the sentence that fits the description. They also have longer multi-paragraph passages, five-choice single-blank Text Completion, and short arguments that ask what would weaken, strengthen, or be assumed. Each Quant section has Quantitative Comparison, five-choice multiple choice, a select-all question, numeric entry, and two questions on a shared data table. Mocks 1 and 2 use four-choice single-blank completions and shorter passages.
+Mocks 3 and 4 add Reading Comprehension in every format ETS lists: single-answer questions with five choices, select-all questions with three choices, and select-in-passage questions, where you click the sentence that fits the description. They also have longer multi-paragraph passages, five-choice single-blank Text Completion, and short arguments that ask what would weaken, strengthen, or be assumed. Each Quant section has Quantitative Comparison, five-choice multiple choice, a select-all question, numeric entry, and two questions on a shared data table. Mocks 1 and 2 were brought up to the same format: their single-blank completions now have five choices, and each of their six verbal sections opens with a longer passage that has a five-choice question, a select-all question and a select-in-passage question. Their other reading questions still have four choices.
 
 All questions are written for this project. Copying ETS, Manhattan Prep, Magoosh or other publishers' question banks into the app would break their copyright, so the Resources page links to the free official material instead: POWERPREP's two practice tests, the ETS Math Review, ETS sample questions by type, and the ETS pool of Issue topics (the actual essay prompts come from this list). It also links to Khan Academy and OpenStax for free math review.
 
 Results show raw accuracy, blanks, time per question, route and skill breakdowns, plus score estimates. Verbal and Quant estimates come from a hand-set mapping (`scaledEstimate` in `assessment.js`): correct answers in both sections, with 6 extra points of credit for reaching the harder section, scaled onto 130–170 and shown with a ±4 range. It is not equated to ETS forms. The writing estimate uses only length, paragraphing and reasoning signposts; the AI tutor gives a rubric-based score and feedback on request. Compare both with an official POWERPREP result. [ETS test structure](https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html) · [ETS score information](https://www.ets.org/gre/test-takers/general-test/scores/understand-scores.html)
+
+## Reading real published prose
+
+The Practice bank includes 18 questions on six excerpts from public-domain books: Adam Smith, John Stuart Mill, Charles Darwin, Henry David Thoreau, Frederick Douglass and Mary Wollstonecraft. Each excerpt is quoted exactly from its Project Gutenberg edition and links to it. The questions and explanations are original. Real GRE passages come from published academic and literary writing, so this gives practice on authentic, older and denser prose than the generated passages. Actual GRE questions are copyrighted by ETS and are not included; POWERPREP on the Resources page is the free official source for them.
+
+## Games and breaks
+
+Learn → Games and breaks has three short activities for between study blocks:
+
+- **Word typing game.** Round 1 shows a meaning and you type the word, within 20 seconds; small typos in long words count as close. Round 2 starts after round 1 and uses the same words the other way round: you see the word and type its meaning, within 30 seconds. Meanings are matched on shared key words, and you can overrule a wrong grade when your synonym was right. Every answer updates the vocabulary review schedule, so missed words return sooner.
+- **Mental-math sprint.** 60 seconds of percents, fractions, squares, quick equations and averages: the arithmetic Quant expects without the calculator.
+- **Focus timer.** 25-minute study blocks and 5-minute breaks. The countdown stays in the header while you move between pages.
+
+The app follows the system's light or dark setting, and the header button switches between them.
+
+## Mock debrief and learning profile
+
+After a mock, the review starts with a tutor debrief. It lists what went wrong, such as blank answers, running out of time, fast wrong answers that point to careless reading, marked questions that were still wrong, missing the harder second section, and a short essay. It then gives a plan built on the skills missed most. The AI tutor can expand the debrief into a 7-day plan; without AI, the debrief and matching notes still appear.
+
+The Progress page also describes how the learner learns, based on their practice history. It covers whether they use hints often and whether hints lead to a correct next answer, whether they rush (most misses under 25 seconds) or get stuck (misses over 2 minutes), whether answers marked "sure" are often wrong, and whether Verbal and Quant accuracy differ. The tutor receives this one-line summary with every request and adjusts how it explains things. For example, it slows a rusher down with a prediction step and gives hint-heavy learners one small step at a time. These are simple rules over the learner's own data, not a trained model.
 
 ## How the tutor adapts
 

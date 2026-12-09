@@ -4,28 +4,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GRE Study Room</title>
 <style>
-:root{font:16px/1.6 system-ui,sans-serif;color:#182c25;background:#f5f5ef;--green:#183e32;--muted:#51665a;--line:#ccd8cc}
-*{box-sizing:border-box}body{margin:0}header{background:#fdfdf8;border-bottom:1px solid var(--line)}.bar,main{max-width:1080px;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:750;letter-spacing:-.03em;font-size:1.25rem}nav{display:flex;gap:.3rem;flex-wrap:wrap}button{font:inherit;cursor:pointer;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem}button[aria-current="page"]{background:#e5eee3}button.primary{color:white;background:var(--green);border-color:var(--green)}button:disabled{cursor:default;opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a55714;outline-offset:2px}.hero{margin:1.3rem 0;background:var(--green);color:#fffdf1;padding:clamp(1.4rem,5vw,3rem);border-radius:1rem}.hero p{color:#e0ebe0}.hero .primary{background:#f4e0aa;color:#243629;border-color:#f4e0aa}.hero h1{max-width:18ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.card,article{background:#fdfdf8;border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem;overflow-wrap:anywhere}article{max-width:760px}h1,h2,h3{line-height:1.15;margin:.35em 0;font-family:Georgia,serif}h1{font-size:clamp(2rem,5.5vw,3.8rem);letter-spacing:-.05em}h2{font-size:1.55rem}p{max-width:67ch}.muted,small{color:var(--muted)}.label{font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.choice{display:flex;align-items:baseline;gap:.6rem;padding:.6rem;border-bottom:1px solid var(--line);cursor:pointer}.choice:has(input:checked){background:#e6efe4}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.55rem}textarea,select{display:block;width:100%;border:1px solid #879b8c;border-radius:.4rem;background:white;color:inherit;font:inherit;padding:.65rem;margin:.45rem 0 1rem}textarea{min-height:10rem;resize:vertical}.feedback{padding:.8rem 1rem;background:#e8efe3;border-radius:.5rem;margin-top:1rem}.feedback:empty{display:none}.feedback p:first-child{margin-top:0}.feedback p:last-child{margin-bottom:0}.answer{white-space:pre-wrap}.timer{font-variant-numeric:tabular-nums;font-weight:700}a{color:#145742}.topic{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}blockquote{margin:1rem 0;border-left:3px solid #829789;padding-left:1rem}footer{padding:1.4rem 0;color:var(--muted)}
-.question-map{display:flex;gap:.35rem;flex-wrap:wrap;margin:1rem 0}.question-map button{min-width:2.7rem;padding:.35rem .5rem}.question-map button.answered{background:#e5eee3}.question-map button[aria-current]{outline:2px solid var(--green);outline-offset:1px}.review-list>details{border-top:1px solid var(--line);padding:.5rem 0}.goal-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.65rem}.goal-form label{display:flex;flex-direction:column;gap:.25rem}.goal-form input,input[type=text]{max-width:100%;font:inherit;padding:.45rem;border:1px solid #879b8c;border-radius:.4rem}.test-summary{display:flex;flex-wrap:wrap;gap:.55rem 1rem}.test-summary p{margin:.5rem 0}.card details>summary,article details>summary{cursor:pointer}.test-question{margin-top:1.2rem}
+:root{font:16px/1.6 system-ui,sans-serif;color:var(--ink);background:var(--page);--green:#183e32;--muted:#51665a;--line:#ccd8cc;--ink:#182c25;--page:#f5f5ef;--surface:#fdfdf8;--control:#fff;--tint:#edf0e3;--highlight:#f2d98a;--border:#879b8c;--accent:#183e32;--link:#145742}
+:root[data-theme=dark]{color-scheme:dark;--green:#1f5543;--muted:#a3b5aa;--line:#33443a;--ink:#e4ece6;--page:#111814;--surface:#18211c;--control:#202b25;--tint:#243129;--highlight:#6b5a1e;--border:#5b6f62;--accent:#a8d5bd;--link:#8fd0b0}
+input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--link)}.theme-toggle{padding:.35rem .7rem}
+*{box-sizing:border-box}body{margin:0}header{background:var(--surface);border-bottom:1px solid var(--line)}.bar,main{max-width:1080px;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:750;letter-spacing:-.03em;font-size:1.25rem}nav{display:flex;gap:.3rem;flex-wrap:wrap}button{font:inherit;cursor:pointer;background:var(--control);color:var(--accent);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem}button[aria-current="page"]{background:var(--tint)}button.primary{color:white;background:var(--green);border-color:var(--green)}button:disabled{cursor:default;opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a55714;outline-offset:2px}.hero{margin:1.3rem 0;background:var(--green);color:#fffdf1;padding:clamp(1.4rem,5vw,3rem);border-radius:1rem}.hero p{color:#e6efe4}.hero .primary{background:#f4e0aa;color:#243629;border-color:#f4e0aa}.hero h1{max-width:18ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.card,article{background:var(--surface);border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem;overflow-wrap:anywhere}article{max-width:760px}h1,h2,h3{line-height:1.15;margin:.35em 0;font-family:Georgia,serif}h1{font-size:clamp(2rem,5.5vw,3.8rem);letter-spacing:-.05em}h2{font-size:1.55rem}p{max-width:67ch}.muted,small{color:var(--muted)}.label{font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.choice{display:flex;align-items:baseline;gap:.6rem;padding:.6rem;border-bottom:1px solid var(--line);cursor:pointer}.choice:has(input:checked){background:var(--tint)}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.55rem}textarea,select{display:block;width:100%;border:1px solid var(--border);border-radius:.4rem;background:white;color:inherit;font:inherit;padding:.65rem;margin:.45rem 0 1rem}textarea{min-height:10rem;resize:vertical}.feedback{padding:.8rem 1rem;background:var(--tint);border-radius:.5rem;margin-top:1rem}.feedback:empty{display:none}.feedback p:first-child{margin-top:0}.feedback p:last-child{margin-bottom:0}.answer{white-space:pre-wrap}.timer{font-variant-numeric:tabular-nums;font-weight:700}a{color:var(--link)}.topic{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}blockquote{margin:1rem 0;border-left:3px solid var(--border);padding-left:1rem}footer{padding:1.4rem 0;color:var(--muted)}
+.question-map{display:flex;gap:.35rem;flex-wrap:wrap;margin:1rem 0}.question-map button{min-width:2.7rem;padding:.35rem .5rem}.question-map button.answered{background:var(--tint)}.question-map button[aria-current]{outline:2px solid var(--accent);outline-offset:1px}.review-list>details{border-top:1px solid var(--line);padding:.5rem 0}.goal-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.65rem}.goal-form label{display:flex;flex-direction:column;gap:.25rem}.goal-form input,input[type=text]{max-width:100%;font:inherit;padding:.45rem;border:1px solid var(--border);border-radius:.4rem}.test-summary{display:flex;flex-wrap:wrap;gap:.55rem 1rem}.test-summary p{margin:.5rem 0}.card details>summary,article details>summary{cursor:pointer}.test-question{margin-top:1.2rem}
 .data-table{width:100%;border-collapse:collapse;margin:.8rem 0 1.2rem;text-align:left}.data-table caption{font-weight:650;text-align:left;margin-bottom:.35rem}.data-table th,.data-table td{padding:.45rem .5rem;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .coach-thread{display:grid;gap:.65rem;margin:1rem 0}.coach-thread .feedback{margin-top:0}.coach-message{border:1px solid var(--line);border-radius:.5rem;padding:.7rem 1rem}.coach-message p{margin:.25rem 0;white-space:pre-wrap}.coach-thread:empty{display:none}.coach-field{min-height:5rem}
-.library-controls{display:flex;flex-wrap:wrap;gap:.55rem;margin:1rem 0}.library-search{display:block;margin:1rem 0}.library-search input{display:block;width:min(36rem,100%);margin-top:.35rem;padding:.5rem;border:1px solid #879b8c;border-radius:.4rem;font:inherit}.course-card{max-width:760px}.course-note{margin:1rem 0;padding:.9rem 1rem;border-radius:.55rem;background:#edf0e3}.lesson-example{background:#f2ead7;padding:1rem 1.2rem;border-radius:.65rem;margin:1.2rem 0}.lesson-example li{margin:.5rem 0}.lesson-check{padding:.8rem 1rem;border:1px solid var(--line);border-radius:.55rem;margin:1rem 0}.lesson-check summary{font-weight:650}.book-row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.book-row:last-child{border-bottom:0}.book-row button{text-align:left}.word-card{max-width:37rem}.word-card summary{cursor:pointer}.word-card p{min-height:2rem}.status-line{margin:.25rem 0;color:var(--muted)}.test-toolbar{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0;padding:.5rem;background:#e6ebe0;border-radius:.5rem}.test-toolbar button[aria-pressed=true]{background:#f2d98a}.review-screen button{display:block;width:100%;text-align:left;margin:.25rem 0}.review-screen button.answered{border-left:4px solid #3c7a5a}.passage-sentence{cursor:pointer;border-radius:.2rem}.passage-sentence:hover{background:#eef0e2}.passage-sentence[aria-pressed=true]{background:#f2d98a}.keypad{display:grid;grid-template-columns:repeat(4,3.2rem);gap:.3rem;margin:.5rem 0}.keypad button{padding:.45rem 0}.calculator input{width:13.2rem;font:1.1rem monospace;text-align:right;padding:.4rem;margin-top:.5rem}
-.vocab-controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.vocab-card{background:#edf0e3;border-radius:.65rem;padding:1rem 1.1rem;margin:.8rem 0}.vocab-card h3{font-size:1.65rem}.vocab-card ul{padding-left:1.35rem}.vocab-results{display:grid;gap:.6rem;margin-top:1rem}.vocab-results summary{cursor:pointer;padding:.5rem 0}.vocab-typing{display:block;margin:.8rem 0}.vocab-typing input{display:block;width:100%;margin-top:.35rem}
-.vocab-card{margin:1rem 0;padding:0;background:transparent}.vocab-face{background:var(--green);color:#fffdf3;border-radius:.85rem;padding:clamp(1.15rem,4vw,2rem);overflow-wrap:anywhere}.vocab-face h3{margin:0;color:#fffdf3}.vocab-kicker{font:650 .91rem/1.35 system-ui,sans-serif;letter-spacing:.025em;color:#deeadc;margin:0 0 .75rem}.vocab-face .vocab-word,.vocab-card .vocab-word{font-family:system-ui,'Segoe UI',sans-serif;font-size:clamp(2.45rem,7vw,4.35rem);font-weight:680;letter-spacing:.01em;line-height:1.12;margin:.5rem 0 .25rem;overflow-wrap:anywhere}.vocab-meaning{font-family:system-ui,'Segoe UI',sans-serif;font-size:clamp(1.24rem,3.1vw,1.65rem);font-weight:475;line-height:1.55;margin:.65rem 0;overflow-wrap:anywhere}.vocab-meaning li+li{margin-top:.55rem}.vocab-reveal{border:1px solid var(--line);border-radius:.8rem;background:#fffdf4;padding:clamp(1rem,3vw,1.4rem);margin-top:1rem}.vocab-reveal h4,.vocab-memory h4{font:650 1.06rem/1.35 system-ui,sans-serif;margin:.15rem 0 .5rem}.vocab-memory{background:#e9f0e6;border-radius:.65rem;padding:.95rem 1.1rem;margin-top:1rem}.vocab-memory p{font-size:1.05rem;line-height:1.55}.vocab-quiz-input{font-size:1.12rem;padding:.75rem;border-radius:.45rem;border:1px solid #879b8c;background:#fff}.vocab-typing{font-size:1rem;font-weight:600}.vocab-results summary{font-size:1.2rem;font-weight:650;overflow-wrap:anywhere}.vocab-try-bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.vocab-hidden[hidden]{display:none}.vocab-quiet{font-size:.93rem;color:var(--muted)}
+.library-controls{display:flex;flex-wrap:wrap;gap:.55rem;margin:1rem 0}.library-search{display:block;margin:1rem 0}.library-search input{display:block;width:min(36rem,100%);margin-top:.35rem;padding:.5rem;border:1px solid var(--border);border-radius:.4rem;font:inherit}.course-card{max-width:760px}.course-note{margin:1rem 0;padding:.9rem 1rem;border-radius:.55rem;background:var(--tint)}.lesson-example{background:var(--tint);padding:1rem 1.2rem;border-radius:.65rem;margin:1.2rem 0}.lesson-example li{margin:.5rem 0}.lesson-check{padding:.8rem 1rem;border:1px solid var(--line);border-radius:.55rem;margin:1rem 0}.lesson-check summary{font-weight:650}.book-row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.book-row:last-child{border-bottom:0}.book-row button{text-align:left}.word-card{max-width:37rem}.word-card summary{cursor:pointer}.word-card p{min-height:2rem}.status-line{margin:.25rem 0;color:var(--muted)}.test-toolbar{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0;padding:.5rem;background:var(--tint);border-radius:.5rem}.test-toolbar button[aria-pressed=true]{background:var(--highlight)}.review-screen button{display:block;width:100%;text-align:left;margin:.25rem 0}.review-screen button.answered{border-left:4px solid #3c7a5a}.passage-sentence{cursor:pointer;border-radius:.2rem}.passage-sentence:hover{background:var(--tint)}.passage-sentence[aria-pressed=true]{background:var(--highlight)}.keypad{display:grid;grid-template-columns:repeat(4,3.2rem);gap:.3rem;margin:.5rem 0}.keypad button{padding:.45rem 0}.calculator input{width:13.2rem;font:1.1rem monospace;text-align:right;padding:.4rem;margin-top:.5rem}
+.vocab-controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.vocab-card{background:var(--tint);border-radius:.65rem;padding:1rem 1.1rem;margin:.8rem 0}.vocab-card h3{font-size:1.65rem}.vocab-card ul{padding-left:1.35rem}.vocab-results{display:grid;gap:.6rem;margin-top:1rem}.vocab-results summary{cursor:pointer;padding:.5rem 0}.vocab-typing{display:block;margin:.8rem 0}.vocab-typing input{display:block;width:100%;margin-top:.35rem}
+.vocab-card{margin:1rem 0;padding:0;background:transparent}.vocab-face{background:var(--green);color:#fffdf3;border-radius:.85rem;padding:clamp(1.15rem,4vw,2rem);overflow-wrap:anywhere}.vocab-face h3{margin:0;color:#fffdf3}.vocab-kicker{font:650 .91rem/1.35 system-ui,sans-serif;letter-spacing:.025em;color:#deeadc;margin:0 0 .75rem}.vocab-face .vocab-word,.vocab-card .vocab-word{font-family:system-ui,'Segoe UI',sans-serif;font-size:clamp(2.45rem,7vw,4.35rem);font-weight:680;letter-spacing:.01em;line-height:1.12;margin:.5rem 0 .25rem;overflow-wrap:anywhere}.vocab-meaning{font-family:system-ui,'Segoe UI',sans-serif;font-size:clamp(1.24rem,3.1vw,1.65rem);font-weight:475;line-height:1.55;margin:.65rem 0;overflow-wrap:anywhere}.vocab-meaning li+li{margin-top:.55rem}.vocab-reveal{border:1px solid var(--line);border-radius:.8rem;background:var(--surface);padding:clamp(1rem,3vw,1.4rem);margin-top:1rem}.vocab-reveal h4,.vocab-memory h4{font:650 1.06rem/1.35 system-ui,sans-serif;margin:.15rem 0 .5rem}.vocab-memory{background:var(--tint);border-radius:.65rem;padding:.95rem 1.1rem;margin-top:1rem}.vocab-memory p{font-size:1.05rem;line-height:1.55}.vocab-quiz-input{font-size:1.12rem;padding:.75rem;border-radius:.45rem;border:1px solid var(--border);background:var(--control)}.vocab-typing{font-size:1rem;font-weight:600}.vocab-results summary{font-size:1.2rem;font-weight:650;overflow-wrap:anywhere}.vocab-try-bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.vocab-hidden[hidden]{display:none}.vocab-quiet{font-size:.93rem;color:var(--muted)}
 </style>
-<header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav></div></header>
+<header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav><span id="focus-badge" class="muted" role="status"></span><button type="button" class="theme-toggle" id="theme-toggle"></button></div></header>
 <main id="main" tabindex="-1"></main>
 <script src="./curriculum.js"></script>
 <script src="./learning.js"></script>
 <script src="./advanced.js"></script>
 <script src="./assessment.js"></script>
 <script src="./mock-forms.js"></script>
+<script src="./classic-reading.js"></script>
 <script src="./learner-model.js"></script>
 <script src="./vocabulary/target-1.js"></script>
 <script src="./vocabulary/target-2.js"></script>
 <script src="./vocabulary/target-3.js"></script>
 <script src="./vocabulary/target-4.js"></script>
 <script src="./vocabulary/review.js"></script>
+<script src="./games.js"></script>
 <script>
 'use strict';
 const sources = [
@@ -77,7 +81,26 @@ const questions = [...[
   ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
-].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry];
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry,...classicReading];
+// Theme is a device preference: saved choice first, otherwise the system setting.
+function applyTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  const toggle=document.getElementById('theme-toggle');
+  if (toggle){
+    toggle.textContent=theme==='dark'?'Light mode':'Dark mode';
+    toggle.setAttribute('aria-label','Switch to '+(theme==='dark'?'light':'dark')+' mode');
+  }
+}
+{
+  let saved=null;
+  try { saved=localStorage.getItem('gre-theme'); } catch {}
+  applyTheme(saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  document.getElementById('theme-toggle')?.addEventListener('click',()=>{
+    const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    try { localStorage.setItem('gre-theme',next); } catch {}
+    applyTheme(next);
+  });
+}
 const storageKey = 'gre-study-room-v1';
 function load(){
   try {
@@ -88,9 +111,65 @@ function load(){
 }
 const learner = load();
 let storageAvailable = true;
+let syncPush;
 function save(){
+  learner.savedAt=Date.now();
   try { localStorage.setItem(storageKey,JSON.stringify(learner)); }
   catch { storageAvailable = false; }
+  if (!syncCode() || !['http:','https:'].includes(location.protocol)) return;
+  clearTimeout(syncPush);
+  syncPush=setTimeout(()=>fetch('./api/progress/'+syncCode(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(learner)}).catch(()=>{}),3000);
+}
+function syncCode(){ try { return localStorage.getItem('gre-sync'); } catch { return null; } }
+// Pull saved progress for this sync code; the newer copy wins unless the learner asked for the saved copy.
+async function syncPull(code,force=false){
+  const response=await fetch('./api/progress/'+code);
+  if (response.status===404) return 'empty';
+  if (!response.ok) throw new Error('unavailable');
+  const {data}=await response.json();
+  if (!force && (data.savedAt||0)<=(learner.savedAt||0)) return 'local';
+  for (const key of Object.keys(learner)) delete learner[key];
+  Object.assign(learner,data);
+  localStorage.setItem(storageKey,JSON.stringify(learner));
+  return 'remote';
+}
+function syncCard(){
+  const box=element('section');
+  box.append(element('h2','Sync across devices'));
+  if (!['http:','https:'].includes(location.protocol)){ box.append(element('p','Sync needs the study room server (npm start).','muted')); return box; }
+  const status=element('p','','status-line');
+  status.setAttribute('aria-live','polite');
+  const code=syncCode();
+  if (code){
+    box.append(element('p','Sync is on. Your progress is saved in the server database. To continue on another device, enter this code there. Keep it private: anyone with it can read and change your progress.'),element('p',code,'answer'),
+      button('Turn off sync on this device',()=>{localStorage.removeItem('gre-sync');go('Progress')}));
+  } else {
+    const label=element('label','Code from another device');
+    const input=element('input');
+    input.id='sync-code';
+    input.autocomplete='off';
+    label.append(input);
+    box.append(element('p','Save your progress to the server database so you can continue on another device.','muted'),
+      button('Turn on sync',()=>{
+        const bytes=crypto.getRandomValues(new Uint8Array(16));
+        localStorage.setItem('gre-sync',[...bytes].map(b=>b.toString(16).padStart(2,'0')).join(''));
+        save();
+        go('Progress');
+      },true),label,
+      button('Use this code',async()=>{
+        const entered=input.value.trim().toLowerCase();
+        if (!/^[a-f0-9]{32}$/.test(entered)){ status.textContent='A sync code has 32 letters and digits.'; return; }
+        try {
+          const result=await syncPull(entered,true);
+          if (result==='empty'){ status.textContent='No progress is saved under that code.'; return; }
+          localStorage.setItem('gre-sync',entered);
+          save();
+          go('Progress');
+        } catch { status.textContent='The server could not load that code. Try again.'; }
+      }));
+  }
+  box.append(status);
+  return box;
 }
 const main = document.querySelector('main');
 const nav = document.querySelector('nav');
@@ -218,6 +297,15 @@ function questionTable(data){
   table.append(element('caption',data.caption),head,body);
   return table;
 }
+function sourceLine(source){
+  const line=element('p','','muted');
+  const link=element('a',source.title);
+  link.href=source.url;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  line.append('From ',link,', '+source.author+' ('+source.year+'). Public-domain text; the question is original.');
+  return line;
+}
 function questionFields(q,value,onUpdate){
   const fields=element('fieldset');
   fields.append(element('legend',q.prompt));
@@ -242,9 +330,11 @@ function questionFields(q,value,onUpdate){
       passage.append(node,' ');
     });
     fields.append(passage);
+    if (q.source) fields.append(sourceLine(q.source));
     return fields;
   }
   if (q.passage) fields.append(element('blockquote',q.passage));
+  if (q.source) fields.append(sourceLine(q.source));
   if (q.table) fields.append(questionTable(q.table));
   if (q.type==='numeric'){
     const input=element('input');
@@ -425,7 +515,7 @@ function tutorPanel(card,context,readEssay){
     if (!available?.tutor || panelVisit!==visit) return;
     const panel=element('details');
     const vocabulary=context.mode==='vocabulary';
-    panel.append(element('summary',!available.ai?'Show matching study notes':context.mode==='essay'?'Get AI writing feedback':vocabulary?'Ask about this word’s usage':'Ask the AI coach'));
+    panel.append(element('summary',context.mode==='debrief'?'Ask the AI tutor to explain this debrief':!available.ai?'Show matching study notes':context.mode==='essay'?'Get AI writing feedback':vocabulary?'Ask about this word’s usage':'Ask the AI coach'));
     const form=element('form');
     const field=element('textarea','','coach-field');
     field.maxLength=1500;
@@ -433,7 +523,7 @@ function tutorPanel(card,context,readEssay){
     label.append(field);
     if (!readEssay) form.append(label);
     form.append(element('p',available.ai?'Sent to '+available.provider+', a free AI service: '+(readEssay?'your current draft.':'your question, the current exercise, recent messages and a short study summary.'):'The AI service is switched off, so answers come from the built-in study notes.','muted'));
-    const send=element('button',readEssay?'Review draft':'Ask for guidance','primary');
+    const send=element('button',context.mode==='debrief'?'Get my study plan':readEssay?'Review draft':'Ask for guidance','primary');
     const transcript=element('div','','coach-thread');
     transcript.setAttribute('role','log');
     transcript.setAttribute('aria-label','Coaching conversation');
@@ -444,7 +534,7 @@ function tutorPanel(card,context,readEssay){
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       const text=readEssay ? readEssay().trim() : field.value.trim();
-      if (text.length<(readEssay?150:1)) {
+      if (text.length<(context.mode==='essay'?150:1)) {
         output.textContent=readEssay?'Write at least 150 characters for targeted feedback.':'Enter your question.';
         return;
       }
@@ -452,7 +542,7 @@ function tutorPanel(card,context,readEssay){
       output.textContent='Reading your work…';
       try {
         const recentWork=readEssay || vocabulary ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted,seconds,signal})=>({topic:topics[topic]?.name||topic,correct,hinted,seconds,signal}));
-        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,conversation:conversation.slice(-3),language:learner.language}),signal:AbortSignal.timeout(105000)});
+        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,conversation:conversation.slice(-3),language:learner.language,profile:learningProfile(learner.attempts).summary}),signal:AbortSignal.timeout(105000)});
         const data=await response.json();
         if (!response.ok) throw new Error(data.error || 'The AI tutor is unavailable.');
         output.textContent=data.fallback?'The free AI service did not answer, so these notes come from the built-in library.':'';
@@ -843,6 +933,18 @@ function assessmentResults(session){
       for (const [topic,count] of top) actions.append(button('Review '+topics[topic].name+' · '+count,()=>lesson(topic)));
       card.append(element('h2','Where to improve'),actions);
     }
+    if (session.mode==='mock'){
+      const debrief=mockDebrief(session);
+      const box=element('section','','tutor-debrief');
+      const findings=element('ul'),plan=element('ol');
+      for (const text of debrief.findings) findings.append(element('li',text));
+      for (const text of debrief.plan) plan.append(element('li',text));
+      box.append(element('h2','Tutor debrief'),element('h3','What went wrong'),findings,element('h3','What to do before the next mock'),plan);
+      const profile=learningProfile(learner.attempts);
+      if (profile.ready) box.append(element('p','How you learn: '+profile.summary,'muted'));
+      card.append(box);
+      tutorPanel(card,{mode:'debrief',topic:'Mock test review',prompt:['Findings: '+debrief.findings.join(' '),'Plan: '+debrief.plan.join(' ')].join('\n')},()=>'Explain what went wrong in my mock and give me a study plan for the next one. '+debrief.findings.join(' ')+' Weakest skills: '+debrief.topTopics.join(', ')+'.');
+    }
     for (const section of session.sections){
       card.append(element('h2',section.title));
       if (section.unscored) card.append(element('p','This section did not count toward the estimates, just as the unscored section on the real test does not count.','muted'));
@@ -973,7 +1075,7 @@ let courseQuery='';
 function learning(){
   main.append(element('h1','Learn'),element('p','Study Quant, Verbal, and Writing with examples and answer checks. Use the reference and vocabulary cards between practice sessions.'));
   const toolbar=element('div','','library-controls');
-  for(const [id,label] of [['lessons','Course'],['reference','Quick reference'],['vocabulary','Vocabulary cards']]){
+  for(const [id,label] of [['lessons','Course'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
     const control=button(label,()=>{learningView=id;go('Learn')},id===learningView);
     control.setAttribute('aria-pressed',String(id===learningView));
     toolbar.append(control);
@@ -981,6 +1083,7 @@ function learning(){
   main.append(toolbar);
   if(learningView==='reference') return referenceView();
   if(learningView==='vocabulary') return vocabularyView();
+  if(learningView==='games') return gamesView();
   const studied=new Set(learner.courseRead||[]);
   const unfinished=courseById.get(learner.courseRecent);
   const continuation=unfinished && !studied.has(unfinished.content.id)?unfinished:courseIndex.find(entry=>!studied.has(entry.content.id));
@@ -1130,6 +1233,164 @@ function starterVocabularyView(root=main){
   root.append(card);
   draw();
 }
+function gamesView(){
+  main.append(element('p','Short games that still train GRE skills. Use one between study blocks to rest your attention without stopping learning.','muted'));
+  const panel=element('div');
+  const menu=element('div','','library-controls');
+  menu.append(button('Word typing game',()=>wordGame(panel),true),button('Quant mental-math sprint',()=>mathSprint(panel)),button('Focus timer',()=>focusTimer(panel)));
+  main.append(menu,panel);
+  const best=learner.gameBest||{};
+  if (best.words||best.sprint) panel.append(element('p','Best scores: word game '+(best.words||0)+', math sprint '+(best.sprint||0)+'.','muted'));
+}
+function recordBest(kind,score){
+  const best=learner.gameBest ||= {};
+  const isBest=score>(best[kind]||0);
+  if (isBest) best[kind]=score;
+  save();
+  return isBest;
+}
+// Round 1 shows meanings and asks for the word; round 2, which opens only after round 1, shows the same words and asks for the meaning.
+function wordGame(panel){
+  const reviews=learner.targetWordReview ||= {};
+  const words=vocabSession(targetCards,reviews,Date.now(),10);
+  const rounds=[['word','Round 1: meaning to word','Read the meaning and type the word.'],['meaning','Round 2: word to meaning','Type the meaning in a few words.']];
+  let round=0,index=0,score=0,streak=0,results=[];
+  function next(){
+    clearInterval(timer);
+    panel.replaceChildren();
+    if (index===words.length) return finishRound();
+    const [direction,title]=rounds[round];
+    const card=words[index];
+    const limit=direction==='word'?20:30;
+    let left=limit;
+    const box=element('article');
+    const clock=element('p',left+' seconds','status-line');
+    clock.setAttribute('aria-live','off');
+    box.append(element('h2',title),element('p','Word '+(index+1)+' of '+words.length+' · score '+score+(streak>1?' · streak '+streak:''),'muted'),clock);
+    if (direction==='word') box.append(element('p',card.senses.join('; '),'vocab-face'));
+    else box.append(element('h3',card.term,'vocab-face'));
+    const form=element('form');
+    const label=element('label',direction==='word'?'Type the word':'Type the meaning');
+    const input=element('input');
+    input.autocomplete='off';
+    input.spellcheck=false;
+    label.append(input);
+    const feedback=element('p','','status-line');
+    feedback.setAttribute('aria-live','polite');
+    form.append(label,button('Check',()=>form.requestSubmit(),true),button('Skip',()=>grade('')),feedback);
+    form.addEventListener('submit',event=>{event.preventDefault();grade(input.value)});
+    box.append(form);
+    panel.append(box);
+    input.focus();
+    timer=setInterval(()=>{left-=1;clock.textContent=left+' seconds';if(left<=0)grade(input.value)},1000);
+    let done=false;
+    function grade(typed){
+      if (done) return;
+      done=true;
+      clearInterval(timer);
+      const result=direction==='word'?typedWordMatches(typed,card.term):(meaningMatches(typed,card.senses)?'exact':false);
+      settle(result,typed,left);
+    }
+    function settle(result,typed,secondsLeft){
+      streak=result?streak+1:0;
+      const points=gamePoints(result,secondsLeft,streak);
+      score+=points;
+      results.push({term:card.term,direction,result,typed});
+      reviews[card.term]=vocabSchedule(reviews[card.term],result?'got':'again',direction);
+      save();
+      form.replaceChildren();
+      const answer=direction==='word'?card.term:card.senses.join('; ');
+      form.append(element('p',(result?(result==='close'?'Close enough (check the spelling): ':'Correct: '):'The answer: ')+answer+(points?' · +'+points:''),'feedback'));
+      const actions=element('div','','actions');
+      // Word overlap misses real synonyms, so the learner can overrule a wrong meaning grade.
+      if (!result && direction==='meaning' && typed.trim()) actions.append(button('My meaning was right',()=>{
+        results.pop();score-=points;streak=Math.max(0,streak);settle('exact',typed,0);
+      }));
+      actions.append(button(index+1<words.length?'Next word':'Finish round',()=>{index+=1;next()},true));
+      form.append(actions);
+      actions.lastChild.focus();
+    }
+  }
+  function finishRound(){
+    const box=element('article');
+    const missed=results.filter(entry=>entry.direction===rounds[round][0] && !entry.result).map(entry=>entry.term);
+    box.append(element('h2',rounds[round][1]+' finished'),element('p','Score so far: '+score+'. '+(missed.length?'Missed: '+missed.join(', ')+'. They come back sooner in your vocabulary reviews.':'No misses in this round.')));
+    if (round===0){
+      box.append(element('p','Round 2 uses the same words the other way round: you see the word and type its meaning.'),button('Start round 2',()=>{round=1;index=0;next()},true));
+    } else {
+      const isBest=recordBest('words',score);
+      box.append(element('p',isBest?'New best score.':'Best score: '+learner.gameBest.words+'.','muted'),button('Play again with new words',()=>wordGame(panel),true));
+    }
+    panel.replaceChildren(box);
+  }
+  if (!words.length){ panel.replaceChildren(element('p','No words are due. Come back later.')); return; }
+  next();
+}
+function mathSprint(panel){
+  let left=60,score=0,problem=sprintProblem();
+  const box=element('article');
+  const clock=element('p','60 seconds','status-line');
+  const promptLine=element('h3',problem.prompt);
+  const form=element('form');
+  const input=element('input');
+  input.inputMode='decimal';
+  input.autocomplete='off';
+  input.setAttribute('aria-label','Answer');
+  const feedback=element('p','','status-line');
+  feedback.setAttribute('aria-live','polite');
+  form.append(input,button('Enter',()=>form.requestSubmit(),true),feedback);
+  box.append(element('h2','Mental-math sprint'),element('p','Percents, fractions, squares and quick equations, the arithmetic GRE Quant expects you to do without the calculator. 60 seconds.','muted'),clock,promptLine,form);
+  panel.replaceChildren(box);
+  input.focus();
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const value=Number(input.value.replace(/,/g,''));
+    const right=input.value.trim()!=='' && Math.abs(value-problem.answer)<1e-6;
+    if (right) score+=1;
+    feedback.textContent=right?'Correct':'It was '+problem.answer;
+    problem=sprintProblem();
+    promptLine.textContent=problem.prompt;
+    input.value='';
+  });
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    left-=1;
+    clock.textContent=left+' seconds · '+score+' correct';
+    if (left>0) return;
+    clearInterval(timer);
+    const isBest=recordBest('sprint',score);
+    box.replaceChildren(element('h2','Time'),element('p',score+' correct in 60 seconds.'+(isBest?' New best.':'')),button('Again',()=>mathSprint(panel),true));
+  },1000);
+}
+// The focus timer keeps its end time in saved state, so it keeps running while you study on other pages.
+function focusTimer(panel){
+  const box=element('article');
+  box.append(element('h2','Focus timer'),element('p','Study for 25 minutes, then take a 5-minute break. After four blocks, take a longer break. During a break, stand up, look away from the screen, or play one game above.','muted'));
+  const actions=element('div','','actions');
+  actions.append(button('Start 25-minute study block',()=>startFocus('Study block',25),true),button('Start 5-minute break',()=>startFocus('Break',5)),button('Stop',()=>{delete learner.focus;save();updateFocusBadge()}));
+  box.append(actions);
+  panel.replaceChildren(box);
+}
+function startFocus(label,minutes){
+  learner.focus={label,end:Date.now()+minutes*60000};
+  save();
+  updateFocusBadge();
+}
+function updateFocusBadge(){
+  const badge=document.getElementById('focus-badge');
+  if (!badge) return;
+  const focus=learner.focus;
+  if (!focus){ badge.textContent=''; return; }
+  const left=Math.ceil((focus.end-Date.now())/1000);
+  if (left<=0){
+    badge.textContent=focus.label==='Break'?'Break over. Back to study.':'Block done. Take a break.';
+    delete learner.focus;
+    save();
+    return;
+  }
+  badge.textContent=focus.label+' · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+}
+setInterval(updateFocusBadge,1000);
 function vocabularyView(){
   const card=element('article');
   const reviews=learner.targetWordReview ||= {};
@@ -1333,8 +1594,12 @@ function progress(){
     row.lastChild.setAttribute('aria-label','Review '+t.name);
     card.append(row);
   }
+  const profile=learningProfile(learner.attempts);
+  card.append(element('h2','How you learn'),element('p',profile.summary));
+  if (profile.tips.length){ const tips=element('ul'); for (const tip of profile.tips) tips.append(element('li',tip)); card.append(tips); }
+  if (profile.ready) card.append(element('p','The AI tutor receives this summary and adjusts how it explains things to you.','muted'));
   if (learner.diagnostic?.answers.length===learner.diagnostic?.ids.length && learner.diagnostic) card.append(button('See diagnostic results',diagnosticResults));
-  card.append(officialScores());
+  card.append(officialScores(),syncCard());
   main.append(card);
 }
 function officialScores(){
@@ -1432,5 +1697,6 @@ function studyGoals(){
 }
 const pages={Today:today,Learn:learning,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
 go('Today');
+if (syncCode() && ['http:','https:'].includes(location.protocol)) syncPull(syncCode()).then(result=>{ if (result==='remote') go(view); }).catch(()=>{});
 </script>
 </html>
