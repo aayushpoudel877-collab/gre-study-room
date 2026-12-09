@@ -32,13 +32,14 @@ const checks = vm.runInContext(script.replace("go('Today');","") + `
     count:questions.length,
     uniqueIds:new Set(questions.map(q=>q.id)).size,
     validKeys:questions.every(q=>q.type==='numeric'?asFraction(q.answer):q.key.length && q.key.every((answer,i)=>answer>=0 && answer<(q.blanks?.[i]||q.options).length)),
+    uniqueOptions:questions.every(q=>q.type==='numeric' || (q.blanks || [q.options]).every(options=>new Set(options).size===options.length)),
     repeated,distinct,hinted,
     recommended:recommended(),
     checks:[[2,0],[0],[0,1]].map(choice=>attempt(multiple,choice,false,Date.now(),'practice').correct)
   });
 `, sandbox);
 assert.deepEqual(JSON.parse(checks),{
-  count:129,uniqueIds:129,validKeys:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
+  count:141,uniqueIds:141,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
 });
 
 const assessments=JSON.parse(vm.runInContext(`

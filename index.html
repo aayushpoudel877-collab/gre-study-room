@@ -7,6 +7,7 @@
 :root{font:16px/1.6 system-ui,sans-serif;color:#182c25;background:#f5f5ef;--green:#183e32;--muted:#51665a;--line:#ccd8cc}
 *{box-sizing:border-box}body{margin:0}header{background:#fdfdf8;border-bottom:1px solid var(--line)}.bar,main{max-width:1080px;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:750;letter-spacing:-.03em;font-size:1.25rem}nav{display:flex;gap:.3rem;flex-wrap:wrap}button{font:inherit;cursor:pointer;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem}button[aria-current="page"]{background:#e5eee3}button.primary{color:white;background:var(--green);border-color:var(--green)}button:disabled{cursor:default;opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a55714;outline-offset:2px}.hero{margin:1.3rem 0;background:var(--green);color:#fffdf1;padding:clamp(1.4rem,5vw,3rem);border-radius:1rem}.hero p{color:#e0ebe0}.hero .primary{background:#f4e0aa;color:#243629;border-color:#f4e0aa}.hero h1{max-width:18ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.card,article{background:#fdfdf8;border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem;overflow-wrap:anywhere}article{max-width:760px}h1,h2,h3{line-height:1.15;margin:.35em 0;font-family:Georgia,serif}h1{font-size:clamp(2rem,5.5vw,3.8rem);letter-spacing:-.05em}h2{font-size:1.55rem}p{max-width:67ch}.muted,small{color:var(--muted)}.label{font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.choice{display:flex;align-items:baseline;gap:.6rem;padding:.6rem;border-bottom:1px solid var(--line);cursor:pointer}.choice:has(input:checked){background:#e6efe4}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.55rem}textarea,select{display:block;width:100%;border:1px solid #879b8c;border-radius:.4rem;background:white;color:inherit;font:inherit;padding:.65rem;margin:.45rem 0 1rem}textarea{min-height:10rem;resize:vertical}.feedback{padding:.8rem 1rem;background:#e8efe3;border-radius:.5rem;margin-top:1rem}.feedback:empty{display:none}.feedback p:first-child{margin-top:0}.feedback p:last-child{margin-bottom:0}.answer{white-space:pre-wrap}.timer{font-variant-numeric:tabular-nums;font-weight:700}a{color:#145742}.topic{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}blockquote{margin:1rem 0;border-left:3px solid #829789;padding-left:1rem}footer{padding:1.4rem 0;color:var(--muted)}
 .question-map{display:flex;gap:.35rem;flex-wrap:wrap;margin:1rem 0}.question-map button{min-width:2.7rem;padding:.35rem .5rem}.question-map button.answered{background:#e5eee3}.question-map button[aria-current]{outline:2px solid var(--green);outline-offset:1px}.review-list>details{border-top:1px solid var(--line);padding:.5rem 0}.goal-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.65rem}.goal-form label{display:flex;flex-direction:column;gap:.25rem}.goal-form input,input[type=text]{max-width:100%;font:inherit;padding:.45rem;border:1px solid #879b8c;border-radius:.4rem}.test-summary{display:flex;flex-wrap:wrap;gap:.55rem 1rem}.test-summary p{margin:.5rem 0}.card details>summary,article details>summary{cursor:pointer}.test-question{margin-top:1.2rem}
+.data-table{width:100%;border-collapse:collapse;margin:.8rem 0 1.2rem;text-align:left}.data-table caption{font-weight:650;text-align:left;margin-bottom:.35rem}.data-table th,.data-table td{padding:.45rem .5rem;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav></div></header>
 <main id="main" tabindex="-1"></main>
@@ -52,7 +53,7 @@ const questions = [...[
   ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
-].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems];
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry];
 const storageKey = 'gre-study-room-v1';
 function load(){
   try {
@@ -100,28 +101,30 @@ function go(next,render){
   }));
   main.replaceChildren();
   (render || pages[next])();
-  main.focus();
+  main.focus({preventScroll:true});
+  window.scrollTo(0,0);
 }
 function recent(topic){return learner.attempts.filter(attempt=>attempt.topic===topic).slice(-6)}
 function levelFor(topic){
   const attempts = recent(topic).reverse();
   const latest = attempts[0];
   const other = attempts.find(attempt=>attempt.id!==latest.id);
-  return latest?.correct && !latest.hinted && other?.correct && !other.hinted ? 2 : 1;
+  return latest?.correct && !latest.hinted && latest.confidence!=='guess' &&
+    other?.correct && !other.hinted && other.confidence!=='guess' ? 2 : 1;
 }
 function reviewInfo(topic,now=Date.now()){
   const attempts=learner.attempts.filter(entry=>entry.topic===topic);
   const last=attempts.at(-1);
   if (!last) return {rank:2,label:'Ready to start'};
-  if (!last.correct || last.hinted) return {rank:0,label:'Review the last attempt'};
+  if (!last.correct || last.hinted || last.confidence==='guess') return {rank:0,label:'Review the last attempt'};
   const independent=new Set();
   for (const entry of attempts.slice(-12).reverse()){
-    if (!entry.correct || entry.hinted) break;
+    if (!entry.correct || entry.hinted || entry.confidence==='guess') break;
     if (!entry.seenBefore) independent.add(entry.id);
   }
   const days=[1,1,3,7,14][Math.min(4,independent.size)];
   const due=last.when+days*86400000;
-  const retained=independent.size>=3 && attempts.some(entry=>!entry.seenBefore && entry.correct && !entry.hinted && last.when-entry.when>=86400000);
+  const retained=independent.size>=3 && attempts.some(entry=>!entry.seenBefore && entry.correct && !entry.hinted && entry.confidence!=='guess' && last.when-entry.when>=86400000);
   return {rank:due<=now?1:3,label:retained?'Retained':independent.size>=2?'Building fluency':'Practiced',due};
 }
 function priority(topic){
@@ -138,12 +141,12 @@ function pick(topic){
   const atLevel=pool.filter(q=>q.level===level);
   return atLevel.find(q=>!tried.has(q.id)) || atLevel.slice().sort((a,b)=>tried.get(a.id)-tried.get(b.id))[0] || pool[0];
 }
-function attempt(q,selected,hinted,started,mode){
+function attempt(q,selected,hinted,started,mode,confidence=''){
   const correct=gradeQuestion(q,selected);
   const seenBefore=learner.attempts.some(entry=>entry.id===q.id);
   const seconds=Math.max(0,Math.round((Date.now()-started)/1000));
-  const signal=practiceSignal(q,selected,hinted,seconds);
-  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,seenBefore,seconds,signal,when:Date.now()};
+  const signal=confidence==='guess' && correct && !hinted?'Confirm this with a fresh question':practiceSignal(q,selected,hinted,seconds);
+  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,confidence,seenBefore,seconds,signal,when:Date.now()};
   learner.attempts.push(result);
   return result;
 }
@@ -152,10 +155,32 @@ function responseLabel(q,response){
   if (q.type==='blanks') return response?.map((answer,i)=>q.blanks[i][answer] || 'Blank').join(' / ') || 'Blank';
   return response?.map(answer=>q.options[answer]).join(' / ') || 'Blank';
 }
+function questionTable(data){
+  const table=element('table','','data-table');
+  const head=element('thead');
+  const headers=element('tr');
+  data.columns.forEach(column=>{
+    const cell=element('th',column);
+    cell.scope='col';
+    headers.append(cell);
+  });
+  head.append(headers);
+  const body=element('tbody');
+  for (const [label,...values] of data.rows){
+    const row=element('tr');
+    const rowHeader=element('th',label);
+    rowHeader.scope='row';
+    row.append(rowHeader,...values.map(value=>element('td',String(value))));
+    body.append(row);
+  }
+  table.append(element('caption',data.caption),head,body);
+  return table;
+}
 function questionFields(q,value,onUpdate){
   const fields=element('fieldset');
   fields.append(element('legend',q.prompt));
   if (q.passage) fields.append(element('blockquote',q.passage));
+  if (q.table) fields.append(questionTable(q.table));
   if (q.type==='numeric'){
     const input=element('input');
     input.type='text';
@@ -231,6 +256,14 @@ function showQuestion(topic,diagnostic=false){
     const form=element('form');
     let selected;
     const choices=questionFields(q,null,value=>{selected=value});
+    const confidence=element('select');
+    const confidenceLabel=element('label','How sure are you? (optional)');
+    confidenceLabel.append(confidence);
+    for(const [value,label] of [['','Choose confidence'],['sure','Fairly sure'],['unsure','Somewhat unsure'],['guess','I guessed']]){
+      const option=element('option',label);
+      option.value=value;
+      confidence.append(option);
+    }
     const actions=element('div','','actions');
     const submit=element('button',diagnostic?'Save and continue':'Check answer','primary');
     const feedback=element('div','','feedback');
@@ -246,7 +279,7 @@ function showQuestion(topic,diagnostic=false){
       });
       actions.append(help);
     }
-    form.append(choices,actions,feedback);
+    form.append(choices,confidenceLabel,actions,feedback);
     form.addEventListener('submit',event=>{
       event.preventDefault();
       if (choices.disabled) return;
@@ -254,8 +287,9 @@ function showQuestion(topic,diagnostic=false){
         feedback.textContent=q.type==='numeric'?'Enter a valid number, decimal, or fraction.':q.topic==='equivalence'?'Choose exactly two answers.':'Complete your answer.';
         return;
       }
-      const result=attempt(q,selected,hints>0,started,diagnostic?'diagnostic':'practice');
+      const result=attempt(q,selected,hints>0,started,diagnostic?'diagnostic':'practice',confidence.value);
       choices.disabled=true;
+      confidence.disabled=true;
       if (diagnostic){
         session.answers.push(result);
         save();
@@ -270,7 +304,10 @@ function showQuestion(topic,diagnostic=false){
       if (!storageAvailable) feedback.append(element('p','Progress is available until you close this tab.'));
     });
     card.append(form);
-    if (!diagnostic) tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:[q.passage,q.prompt,q.blanks?.map((options,i)=>'Blank '+(i+1)+': '+options.join(' / ')).join('\n')].filter(Boolean).join('\n\n'),options:q.options});
+    if (!diagnostic) {
+      const extras=q.table?[q.table.caption,q.table.columns.join(' | '),...q.table.rows.map(row=>row.join(' | '))].join('\n'):'';
+      tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:[q.passage,extras,q.prompt,q.blanks?.map((options,i)=>'Blank '+(i+1)+': '+options.join(' / ')).join('\n')].filter(Boolean).join('\n\n'),options:q.options});
+    }
     main.append(card);
   });
 }
@@ -291,6 +328,7 @@ function diagnosticResults(){
       const q=questions.find(item=>item.id===r.id);
       const details=element('details');
       details.append(element('summary',topics[r.topic].name+' · '+(r.correct?'Correct':'Review')),element('p',q.prompt),element('p','Your answer: '+responseLabel(q,r.selected)),element('p',q.explanation));
+      if (q.table) details.insertBefore(questionTable(q.table),details.children[2]);
       card.append(details);
     });
     const actions=element('div','','actions');
@@ -412,6 +450,40 @@ function writing(){
   const review=element('details');
   review.append(element('summary','Review your draft'),element('p','Underline your position. Check that each body paragraph has a specific example and explains how it supports your reasoning. Identify the strongest exception, then revise one paragraph before writing a new essay.'));
   card.append(element('h1','Analyze an Issue'),promptLabel,picker,element('blockquote',active.text),clock,start,element('p','Your browser saves a draft for each prompt. The timer leaves editing available for revision.','muted'),label,draft,review);
+  const revision=element('input');
+  revision.type='text';
+  revision.maxLength=200;
+  revision.value=entry.revision||'';
+  revision.addEventListener('input',()=>{entry.revision=revision.value;save()});
+  const revisionLabel=element('label','One goal for your next revision ');
+  revisionLabel.append(revision);
+  const snapshots=element('div','','review-list');
+  function drawRevisions(){
+    snapshots.replaceChildren();
+    for(const item of (entry.snapshots||[]).slice().reverse()){
+      const details=element('details');
+      details.append(element('summary',new Date(item.when).toLocaleString()+(item.goal?' · '+item.goal:'')),element('p',item.draft,'answer'));
+      snapshots.append(details);
+    }
+  }
+  const savedDraft=element('p','','muted');
+  savedDraft.setAttribute('aria-live','polite');
+  review.append(revisionLabel,button('Keep a copy of this draft',()=>{
+    const text=draft.value.trim();
+    if (!text){
+      savedDraft.textContent='Write a draft before saving a revision.';
+      return;
+    }
+    if (entry.snapshots?.at(-1)?.draft===text){
+      savedDraft.textContent='This draft already has a saved copy.';
+      return;
+    }
+    entry.snapshots=[...(entry.snapshots||[]),{draft:text,goal:revision.value.trim(),when:Date.now()}].slice(-5);
+    save();
+    savedDraft.textContent='Draft saved for comparison.';
+    drawRevisions();
+  }),savedDraft,snapshots);
+  drawRevisions();
   tutorPanel(card,{mode:'essay',prompt:active.text},()=>draft.value);
   main.append(card);
 }
@@ -621,6 +693,18 @@ function assessmentResults(session){
   go('Tests',()=>{
     const card=element('article');
     card.append(element('h1','Test review'),element('p','Review the original questions, your responses, and the answer explanations. These are raw practice results.'));
+    const missed=new Map();
+    for (const section of session.sections){
+      for (const q of section.items){
+        if (!gradeQuestion(q,section.answers[q.id])) missed.set(q.topic,(missed.get(q.topic)||0)+1);
+      }
+    }
+    if (missed.size){
+      const top=[...missed].sort((a,b)=>b[1]-a[1]).slice(0,3);
+      const actions=element('div','','actions');
+      for (const [topic,count] of top) actions.append(button('Review '+topics[topic].name+' · '+count,()=>lesson(topic)));
+      card.append(element('h2','Where to improve'),actions);
+    }
     for (const section of session.sections){
       card.append(element('h2',section.title));
       if (section.id==='essay'){
@@ -640,6 +724,7 @@ function assessmentResults(session){
         const label=!answered(q,value)?'Blank':gradeQuestion(q,value)?'Correct':'Review';
         row.append(element('summary',(index+1)+'. '+topics[q.topic].name+' · '+label+(section.marked[q.id]?' · Marked':'')));
         if (q.passage) row.append(element('blockquote',q.passage));
+        if (q.table) row.append(questionTable(q.table));
         row.append(element('p',q.prompt),element('p','Your answer: '+responseLabel(q,value)),
           element('p','Answer: '+responseLabel(q,q.type==='numeric'?q.answer:q.key)),element('p',q.explanation),
           element('p',Math.round((section.pace[q.id]||0)/1000)+' seconds on this question','muted'));
@@ -659,19 +744,23 @@ function today(){
     const review=Math.max(1,Math.round(minutes/3));
     hero.append(element('p','Today’s '+minutes+'-minute plan · '+review+' minutes of review, then '+(minutes-review)+' minutes on '+topics[topic].name.toLowerCase()+'.'));
   }
+  if (learner.goals?.date){
+    const days=Math.ceil((new Date(learner.goals.date+'T23:59:59').getTime()-Date.now())/86400000);
+    if (days>=0) hero.append(element('p',days<=1?'Your exam is today.':(days-1)+' days until your exam.'));
+  }
   const actions=element('div','','actions');
   const session=learner.diagnostic;
   if (!session || session.answers.length<session.ids.length) actions.append(button(session?'Resume diagnostic':'Start skill diagnostic',startDiagnostic,true));
   else actions.append(button('Continue with '+topics[topic].name,()=>lesson(topic),true));
   hero.append(actions);
   const grid=element('div','','grid');
-  for (const [title,description,action] of [
-    ['Practice a skill','Choose an explanation, a worked example, and a short practice question.',()=>go('Practice')],
-    ['Take a timed test','Build pacing in a mixed drill or take a full mock.',()=>go('Tests')],
-    ['See your progress','Review recent accuracy and find a skill worth revisiting.',()=>go('Progress')]
+  for (const [title,description,callToAction,action] of [
+    ['Practice a skill','Choose an explanation, a worked example, and a short practice question.','Browse lessons',()=>go('Practice')],
+    ['Take a timed test','Build pacing in a mixed drill or take a full mock.','See timed tests',()=>go('Tests')],
+    ['See your progress','Review recent accuracy and find a skill worth revisiting.','View progress',()=>go('Progress')]
   ]){
     const card=element('section','','card');
-    card.append(element('h2',title),element('p',description),button('Open '+title.toLowerCase(),action));
+    card.append(element('h2',title),element('p',description),button(callToAction,action));
     grid.append(card);
   }
   main.append(hero,grid);

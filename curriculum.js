@@ -10,6 +10,8 @@ const additionalTopics = {
   absolute:{name:'Absolute value and inequalities',area:'Quant',rule:'Absolute value measures distance. Split an inequality into the appropriate interval or two cases before solving.',example:'|x − 4| < 2 means x is within 2 units of 4, so 2 < x < 6.',nepali:'निरपेक्ष मानलाई संख्या रेखामा दूरीका रूपमा बुझ्नुहोस्।'},
   sets:{name:'Sets, arrangements, and selection',area:'Quant',rule:'Subtract the overlap once when counting members of either set. For arrangements, decide whether order is meaningful.',example:'If 12 students study French, 9 study Spanish, and 4 study both, then 12 + 9 − 4 = 17 study at least one.',nepali:'दुई समूहमा पर्ने सदस्य दोहोरिएर गनिन्छन्, त्यसैले साझा संख्या एक पटक घटाउनुहोस्।'},
   distribution:{name:'Median, spread, and distributions',area:'Quant',rule:'Sort data before finding its median. Adding the same constant shifts the center while leaving the spread unchanged.',example:'Adding 5 to each value of [2, 3, 7] moves the median from 3 to 8. The range stays 5.',nepali:'मध्यिका निकाल्नुअघि संख्याहरूलाई क्रमबद्ध गर्नुहोस्।'},
+  table:{name:'Data interpretation from tables',area:'Quant',rule:'Check the measure, unit, and denominator before comparing rows. The same count can mean different things in groups of different sizes.',example:'If 20 of 50 applicants and 30 of 100 applicants qualify, the smaller group has the higher qualifying rate, 40% versus 30%.',nepali:'तालिकाको एकाइ र प्रत्येक समूहको जम्मा संख्या हेरेर मात्र दर तुलना गर्नुहोस्।'},
+  circles:{name:'Circles and three-dimensional figures',area:'Quant',rule:'Choose the formula that matches the requested measure. Area uses square units and volume uses cubic units.',example:'A circle of radius 3 has circumference 6π and area 9π. A cylinder with that base and height 4 has volume 36π.',nepali:'परिधि, क्षेत्रफल र आयतनमध्ये प्रश्नले के मागेको छ पहिले हेर्नुहोस्।'},
   multiblank:{name:'Multi-blank text completion',area:'Verbal',rule:'Solve the blank with the strongest clue first. Use it to predict the others, then read the completed sentence.',example:'“Initially skeptical, the editor became ___ after finding evidence that ___ the claim.” Evidence that supported the claim could make the editor convinced.',nepali:'सबैभन्दा स्पष्ट संकेत भएको खाली ठाउँ पहिले भर्नुहोस्।'},
   structure:{name:'Passage structure and sentence function',area:'Verbal',rule:'Identify what each sentence does for the argument, such as introducing a claim, qualifying it, or giving an example.',example:'“The approach worked in the trial. However, the sample was unusually small.” The second sentence qualifies the strength of the first.',nepali:'प्रत्येक वाक्यले तर्कमा के काम गर्छ भनेर छुट्याउनुहोस्।'},
   inference:{name:'Inference and argument',area:'Verbal',rule:'Choose the inference supported by the passage. Match its strength to the evidence and test competing explanations.',example:'A study finds that volunteers read more. Their existing interest in books could explain both volunteering and reading more.',nepali:'लेखमा दिइएको प्रमाणले निष्कर्षलाई कति बलियो समर्थन गर्छ भनेर हेर्नुहोस्।'},
@@ -118,14 +120,35 @@ const deeperQuant=[2,3,4,5,6,7].flatMap((n,index)=>{
   const bounds=hard?['x ≤ 0 or x ≥ '+(2*n),'0 ≤ x ≤ '+(2*n),'x < 0 or x > '+(2*n),'x ≥ '+(2*n)]:['1 < x < '+(2*n-1),'1 ≤ x ≤ '+(2*n-1),'x > '+(2*n-1),'x < 1 or x > '+(2*n-1)];
   const shift=n%bounds.length;
   return [
-    numeric('power-'+n,'powers',level,hard?'If '+n+'^(2x − 1) = '+n+'^'+(2*n+1)+', find x.':'Write '+n+'³ × '+n+'² as '+n+' to a single power. Enter the exponent.',
-      hard?String(n+1):'5',hard?'Set the exponents equal and solve 2x − 1 = '+(2*n+1)+'.':'Add 3 and 2 because the bases are equal.'),
+    numeric('power-'+n,'powers',level,hard?'If '+n+'^(2x − 1) = '+n+'^'+(2*n+1)+', find x.':'Write '+(n+1)+'^'+(n+2)+' × '+(n+1)+'² as '+(n+1)+' to a single power. Enter the exponent.',
+      String(hard?n+1:n+4),hard?'Set the exponents equal and solve 2x − 1 = '+(2*n+1)+'.':'Add '+(n+2)+' and 2 because the bases are equal.'),
     choice('abs-'+n,'absolute',level,hard?'Which is the complete solution to |2x − '+(2*n)+'| ≥ '+(2*n)+'?':'Which is the complete solution to |x − '+n+'| < '+(n-1)+'?',
       [...bounds.slice(shift),...bounds.slice(0,shift)],[(bounds.length-shift)%bounds.length],hard?'Divide by 2 and take the values at least '+n+' units from '+n+'. Include the endpoints.':'Take values strictly within '+(n-1)+' units of '+n+'.'),
     numeric('set-'+n,'sets',level,hard?'A team has '+(n+2)+' members. How many choices are there for a chair and a different recorder?':'A club has '+(3*n)+' members who cycle, '+(2*n)+' who swim, and '+n+' who do both. How many do at least one activity?',
       String(hard?(n+2)*(n+1):4*n),hard?'Select the chair, then choose the recorder from the remaining members.':'Add both group sizes and subtract the overlap.'),
     numeric('spread-'+n,'distribution',level,hard?'A list has range '+(2*n)+' and median '+(3*n)+'. Multiply each value by 3 and subtract '+n+'. What is the new range?':'Find the median of '+[n+6,n,n+2,n+8,n+4].join(', ')+'.',
       String(hard?6*n:n+4),hard?'Multiplying by 3 triples the range. Subtracting a fixed amount leaves it unchanged.':'Sort the values and select the third.')
+  ];
+});
+
+function tableQuestion(id,level,scale){
+  const adjustment=scale%7;
+  const table={caption:'Trail registrations by season',columns:['Trail','Spring','Autumn'],rows:[
+    ['Ridge',6*scale,8*scale],['Lake',9*scale,(12+adjustment)*scale],['Forest',10*scale,10*scale]
+  ]};
+  const prompt=level===1?'How many registrations did the Ridge trail receive across both seasons?':'What was the percentage increase in total registrations from spring to autumn? Enter the number without a percent sign.';
+  return {...numeric(id,'table',level,prompt,level===1?String(14*scale):String(4*(5+adjustment)),
+    level===1?'Add Ridge’s spring and autumn counts.':'Spring totals '+(25*scale)+' and autumn totals '+((30+adjustment)*scale)+'. Divide the increase by the spring total and multiply by 100.'),table};
+}
+
+const dataAndGeometry=[2,3,5,7,9,11].flatMap((n,index)=>{
+  const level=index>=3?2:1;
+  const options=level===1?[n*n+n,n*n,4*n*n,2*n*n]:[n*n*n,2*n*n*n,4*n*n*n,8*n*n*n];
+  const shift=index%options.length;
+  return [
+    tableQuestion('table-'+n,level,n),
+    choice('circle-'+n,'circles',level,level===1?'A circle has radius '+n+'. What is its area?':'A cylinder has radius '+n+' and height '+(2*n)+'. What is its volume?',
+      [...options.slice(shift),...options.slice(0,shift)].map(value=>value+'π'),[(1-shift+options.length)%options.length],level===1?'Square the radius and multiply by π.':'Multiply the circular base area πr² by the height.')
   ];
 });
 
@@ -159,7 +182,9 @@ const hintPrompts = {
   sets:'Sketch two overlapping circles, or choose the people for distinct roles in order.',
   distribution:'Sort first for a median. For range, follow how the minimum and maximum move.',
   multiblank:'Find the clearest blank and jot down a plain-language meaning. Then check the clue on the other side of the linking word.',
-  structure:'Compare the sentence with the prior claim. Ask whether it illustrates, limits, or challenges it.'
+  structure:'Compare the sentence with the prior claim. Ask whether it illustrates, limits, or challenges it.',
+  table:'Underline the row, column and unit named in the question. Compare totals only after identifying the starting value.',
+  circles:'If you are given the diameter, halve it first. Then identify whether the problem asks for a length, area, or volume.'
 };
 
 function practiceSignal(q,value,hints,seconds) {

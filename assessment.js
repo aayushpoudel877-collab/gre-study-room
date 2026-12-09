@@ -99,6 +99,7 @@ function quantSection(section,count){
   const selected=section===0
     ? [...bank.slice(0,10),...bank.slice(12,14)]
     : [...bank.slice(0,10),bank[12],bank[14],bank[16],bank[18],bank[19]];
+  selected[10]=tableQuestion('mock-q-table-'+section,section===2?2:1,17+section);
   return selected.slice(0,count);
 }
 const mockBanks={

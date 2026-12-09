@@ -2,7 +2,7 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The app is in active development. The current build includes 20 skill lessons, a resumable diagnostic, 129 original practice questions, learner goals, local adaptive review, five writing prompts, official practice score tracking, timed mixed drills, and one full-length practice form with foundation and challenge routes. The mock bank is separate from ordinary practice. Repeated mocks reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
+**Project status.** The app is in active development. The current build includes 22 skill lessons, a resumable diagnostic, 141 original practice questions, learner goals, local adaptive review, five writing prompts with saved revisions, official practice score tracking, timed mixed drills, and one full-length practice form with foundation and challenge routes. The mock bank is separate from ordinary practice. Repeated mocks reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
 
 ## Run in your browser
 
@@ -15,7 +15,7 @@ To enable hosted coaching, add one or both of `DEEPSEEK_API_KEY` and `OPENAI_API
 ## What the learner should experience
 
 1. **Set a goal.** Choose an exam date, target scores, minutes per day, and explanation language. Allow a learner without a date to start immediately.
-2. **Find a starting point.** Take a short, resumable diagnostic across Quant and Verbal, with an optional writing sample. Show which skills need evidence, where the learner struggled, and the next lesson.
+2. **Find a starting point.** Take a resumable skill diagnostic across Quant and Verbal, with an optional writing sample. Show which skills need evidence, where the learner struggled, and the next lesson.
 3. **Learn one idea.** Explain the concept in plain language, walk through one example, and let the learner try a similar question. Keep GRE practice in English and offer optional Nepali explanations with English exam terminology.
 4. **Get help when stuck.** Ask where the reasoning broke down. Give a small hint, then a stronger hint if needed. After submission, explain the correct method and the reasoning behind plausible wrong answers.
 5. **Show independent understanding.** Ask an unseen follow-up and revisit the skill in a later session. Give hints and retries less weight than fresh, unassisted answers.
