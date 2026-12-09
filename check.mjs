@@ -9,7 +9,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','learner-model.js',
+const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','learner-model.js',
   ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js')];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
@@ -256,6 +256,29 @@ const layoutChecks=JSON.parse(vm.runInContext(`
   });
 `,sandbox));
 assert.deepEqual(layoutChecks,{essayFirst:true,ordered:true,oneUnscored:true,distinctOrders:60,unscoredSize:12,unscoredQuant:true,unscoredFromPractice:true,routes:['high','low'],finished:true});
+const formChecks=JSON.parse(vm.runInContext(`
+  const sizes=assessmentForms.map(form=>['q1','q2low','q2high','v1','v2low','v2high'].map(id=>form[id].length));
+  const later=assessmentForms.slice(2).flatMap(form=>Object.values(form).flat());
+  const verbal=later.filter(q=>topics[q.topic].area==='Verbal');
+  const quant=later.filter(q=>topics[q.topic].area==='Quant');
+  const passageText=q=>(q.passage||'').split(' ').length;
+  JSON.stringify({
+    sizes,
+    sentence:verbal.filter(q=>q.type==='sentence').length,
+    selectAllReading:verbal.filter(q=>q.passage && q.options?.length===3 && q.multiple).length,
+    fiveChoiceSingle:verbal.filter(q=>q.topic==='completion' && !q.type).every(q=>q.options.length===5),
+    fiveChoiceReading:verbal.filter(q=>q.passage && q.options?.length===5).every(q=>q.key.length===1),
+    longPassages:verbal.filter(q=>passageText(q)>=100).length>0,
+    sentenceKeys:verbal.filter(q=>q.type==='sentence').every(q=>q.key[0]<q.sentences.length && q.passage===q.sentences.join(' ')),
+    quantTypes:['comparison','table'].every(topic=>quant.some(q=>q.topic===topic)) && quant.some(q=>q.multiple) && quant.some(q=>q.type==='numeric'),
+    keyPositions:new Set(verbal.filter(q=>q.passage && q.options?.length===5).map(q=>q.key[0])).size,
+    prompts:essayPrompts.length>=5+assessmentForms.length,
+    sentenceLabel:responseLabel(verbal.find(q=>q.type==='sentence'),[0]).length>20
+  });
+`,sandbox));
+assert.deepEqual(formChecks,{sizes:Array(4).fill([12,15,15,12,15,15]),sentence:6,selectAllReading:6,fiveChoiceSingle:true,fiveChoiceReading:true,
+  longPassages:true,sentenceKeys:true,quantTypes:true,keyPositions:5,prompts:true,sentenceLabel:true});
+console.log('Four mock forms, select-in-passage and select-all reading checks passed.');
 console.log('Mastery tracing, correctness model, scaled estimates and calculator checks passed.');
 
 async function checkServer(check,{env={},args=[]}={}) {
