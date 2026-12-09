@@ -22,3 +22,23 @@ jobs:
       - run: python3 finetune/qlora.py validate
       - run: node finetune/build-vocabulary.mjs
       - run: python3 finetune/qlora.py validate --dataset vocabulary
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the app with Docker Compose
+        run: GRE_AI=off docker compose up -d --build --wait
+      - name: Smoke-test the running app
+        run: |
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/status && break; sleep 1; done
+          curl -sf http://localhost:3000/ | grep -q 'GRE'
+          curl -sf http://localhost:3000/learner-model.js | grep -q 'bktTrace'
+          curl -sf http://localhost:3000/api/status | grep -q '"tutor":true'
+          curl -sf -X POST http://localhost:3000/api/tutor -H 'Content-Type: application/json' \
+            -d '{"mode":"coach","text":"How do I compare two quantities?","topic":"comparison"}' | grep -q '"fallback":true'
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+      - run: docker compose down

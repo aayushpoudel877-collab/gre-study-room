@@ -9,7 +9,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js',
+const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','learner-model.js',
   ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js')];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
@@ -203,6 +203,37 @@ assert.deepEqual(assessments,{
   alternateRoutes:['high','high'],alternateScore:54,fraction:true,invalid:false,blanks:false,valid:true
 });
 
+const modelChecks=JSON.parse(vm.runInContext(`
+  const right=topic=>({topic,correct:true,hinted:false,level:1,seenBefore:false});
+  const wrong=topic=>({...right(topic),correct:false});
+  const strongLog=Array.from({length:30},(_,i)=>i%5?right('algebra'):wrong('algebra'));
+  const weakLog=Array.from({length:30},(_,i)=>i%5?wrong('algebra'):right('algebra'));
+  const strongModel=trainCorrectnessModel(strongLog,()=>true);
+  const weakModel=trainCorrectnessModel(weakLog,()=>true);
+  JSON.stringify({
+    rises:bktMastery([right('x'),right('x'),right('x')],'x')>bktMastery([right('x')],'x'),
+    falls:bktMastery([right('x'),wrong('x')],'x')<bktMastery([right('x')],'x'),
+    hintIgnored:bktMastery([{...right('x'),hinted:true}],'x')<bktMastery([right('x')],'x'),
+    otherTopic:bktMastery([right('y')],'x')===bktParams.init,
+    strongPredicts:predictCorrect(strongModel,bktMastery(strongLog,'algebra'),2,false,true)>0.65,
+    weakPredicts:predictCorrect(weakModel,bktMastery(weakLog,'algebra'),2,false,true)<0.4,
+    harderLower:predictCorrect(strongModel,0.5,3,false,true)<predictCorrect(strongModel,0.5,1,false,true),
+    trained:strongModel.trainedOn,
+    topScore:scaledEstimate(12,15,'high'),
+    lowRouteCap:scaledEstimate(12,15,'low').score,
+    floor:scaledEstimate(0,0,'low').score,
+    routeMatters:scaledEstimate(8,10,'high').score>scaledEstimate(8,10,'low').score,
+    essays:[essayEstimate(''),essayEstimate('Too short to judge.'),essayEstimate(('Although critics disagree, I hold this view because evidence matters. For example, cities that tested the policy saw gains. However, costs rose, and therefore the policy needs limits. '.repeat(5)+'\\n').repeat(5)),essayEstimate('However, for example, therefore, although critics disagree. '.repeat(20))],
+    calc:[calcEvaluate('2+3×4'),calcEvaluate('(2+3)×4'),calcEvaluate('−6÷4'),calcEvaluate('1/3*3'),calcEvaluate('2+'),calcEvaluate('alert(1)'),calcEvaluate('1/0')]
+  });
+`,sandbox));
+assert.deepEqual(modelChecks,{
+  rises:true,falls:true,hintIgnored:true,otherTopic:true,strongPredicts:true,weakPredicts:true,harderLower:true,trained:30,
+  topScore:{score:170,low:166,high:170},lowRouteCap:163,floor:130,routeMatters:true,
+  essays:[0,1,6,2.5],calc:[14,20,-1.5,1,null,null,null]
+});
+console.log('Mastery tracing, correctness model, scaled estimates and calculator checks passed.');
+
 async function checkServer(check,{env={},args=[]}={}) {
   const socket=createServer();
   socket.listen(0);
@@ -212,7 +243,7 @@ async function checkServer(check,{env={},args=[]}={}) {
   await once(socket,'close');
   const child=spawn(process.execPath,[...args,'server.mjs'],{
     cwd:new URL('.',import.meta.url),
-    env:{...process.env,PORT:String(port),OPENAI_API_KEY:'',DEEPSEEK_API_KEY:'',GRE_ADAPTER_MODEL:'',GRE_ADAPTER_ENDPOINT:'',GRE_ADAPTER_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',CODESPACES:'false',...env}
+    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',...env}
   });
   try {
     await Promise.race([
@@ -230,8 +261,13 @@ await checkServer(async base=>{
   ]);
   assert.equal(home.status,200);
   assert.equal(await home.text(),page);
-  assert.deepEqual(await status.json(),{tutor:false,webSearch:false});
-  assert.equal(disabled.status,503);
+  assert.deepEqual(await status.json(),{tutor:true,ai:false,provider:null});
+  assert.equal(disabled.status,415);
+  const offline=await (await fetch(base+'/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({mode:'coach',text:'How do I count conditioned outcomes?',topic:'Conditional probability given at least one'})})).json();
+  assert.equal(offline.fallback,true);
+  assert.match(offline.answer,/built-in|study notes/);
+  assert.ok(offline.sources.some(source=>source.url==='/notes/prob-condition'));
   assert.equal(missing.status,404);
   const catalog=await fetch(base+'/research');
   assert.equal(catalog.status,200);
@@ -249,45 +285,28 @@ const providerStub=`
   import assert from 'node:assert/strict';
   globalThis.fetch=async function(url,options) {
     const payload=JSON.parse(options.body);
-    if (url==='https://adapter.example.test/v1/chat/completions') {
-      assert.equal(payload.model,'gre-coach');
-      assert.equal(options.headers.Authorization,'Bearer adapter-fixture');
-      assert.equal(options.redirect,'error');
-      assert.equal(payload.chat_template_kwargs.enable_thinking,false);
-      assert.ok(JSON.parse(payload.messages[1].content).references.some(note=>note.id==='prob-condition'));
-      return Response.json({choices:[{message:{content:'Focus on the eligible outcomes. [prob-condition]'}}]});
+    assert.equal(url,'https://free-ai.example.test/v1/chat/completions');
+    assert.equal(payload.model,'fixture-model');
+    assert.equal(options.redirect,'error');
+    assert.equal(options.headers.Authorization,undefined);
+    const exercise=JSON.parse(payload.messages[1].content);
+    if(exercise.mode==='vocabulary'){
+      assert.equal(exercise.word,'adumbrate');
+      assert.equal(exercise.language,'English');
+      assert.match(exercise.references[0].body,/foreshadow/);
+      return Response.json({choices:[{message:{content:'Sketch in outline. ['+exercise.references[0].id+']'}}]});
     }
-    if (url==='https://api.deepseek.com/chat/completions') {
-      assert.equal(payload.model,'deepseek-v4-pro');
-      assert.equal(options.headers.Authorization,'Bearer deepseek-fixture');
-      const exercise=JSON.parse(payload.messages[1].content);
-      assert.equal(exercise.search,false);
-      if(exercise.mode==='vocabulary'){
-        assert.equal(exercise.word,'adumbrate');
-        assert.equal(exercise.language,'English');
-        assert.match(exercise.references[0].body,/foreshadow/);
-        return Response.json({choices:[{message:{content:'Sketch in outline. ['+exercise.references[0].id+']'}}]});
-      }
-      if (exercise.text==='Can you check my next step?') {
-        assert.equal(exercise.conversation[0].guidance,'One next-step hint');
-        return Response.json({choices:[{message:{content:'Check the percentage base again.'}}]});
-      }
-      if (exercise.text==='How do I count conditioned outcomes?') {
-        assert.equal(payload.reasoning_effort,'high');
-        assert.ok(exercise.references.some(note=>note.id==='prob-condition'));
-        return Response.json({choices:[{message:{content:'Restrict your pool before counting. [prob-condition] [missing-note]'}}]});
-      }
-      if (exercise.text==='Simulate provider failure') return Response.json({}, {status:503});
-      return Response.json({choices:[{message:{content:exercise.mode==='essay'?'Revision notes':'One next-step hint'}}]});
+    if (exercise.text==='Can you check my next step?') {
+      assert.equal(exercise.conversation[0].guidance,'One next-step hint');
+      return Response.json({choices:[{message:{content:'Check the percentage base again.'}}]});
     }
-    assert.equal(url,'https://api.openai.com/v1/responses');
-    assert.equal(payload.store,false);
-    assert.equal(options.headers.Authorization,'Bearer openai-fixture');
-    assert.deepEqual(payload.tools,[{type:'web_search',filters:{allowed_domains:['ets.org','khanacademy.org']}}]);
-    return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Official practice materials',annotations:[
-      {type:'url_citation',url:'https://www.ets.org/gre/',title:'ETS'},
-      {type:'url_citation',url:'https://example.com/irrelevant',title:'Outside source'}
-    ]}]}]});
+    if (exercise.text==='How do I count conditioned outcomes?') {
+      assert.ok(exercise.references.some(note=>note.id==='prob-condition'));
+      return Response.json({choices:[{message:{content:'Restrict your pool before counting. [prob-condition] [missing-note]'}}]});
+    }
+    if (exercise.text==='Simulate provider failure') return Response.json({}, {status:503});
+    if (exercise.text==='Simulate quota notice') return Response.json({choices:[{message:{content:'The API key used for this request has reached its budget. See https://enter.pollinations.ai/'}}]});
+    return Response.json({choices:[{message:{content:exercise.mode==='essay'?'Revision notes':'One next-step hint'}}]});
   };
 `;
 const stubModule='data:text/javascript;base64,'+Buffer.from(providerStub).toString('base64');
@@ -298,42 +317,29 @@ await checkServer(async base=>{
     method:'POST',headers,body:JSON.stringify({mode:'coach',text,prompt:'Find 20% of 40.',...overrides})
   });
   assert.equal((await fetch(base+'/api/status')).status,401);
-  assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,webSearch:true});
+  assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,ai:true,provider:'free-ai.example.test'});
   assert.deepEqual(await (await request('Where do I start?')).json(),{answer:'One next-step hint',sources:[]});
   assert.deepEqual(await (await request('Can you check my next step?',{conversation:[{question:'Where do I start?',guidance:'One next-step hint'}]})).json(),{answer:'Check the percentage base again.',sources:[]});
   assert.deepEqual(await (await request('How do I count conditioned outcomes?',{topic:'Conditional probability given at least one',prompt:'Draw without replacement.'})).json(),{
     answer:'Restrict your pool before counting. [prob-condition]',sources:[{title:'Conditional probability and complements',url:'/notes/prob-condition'}]
   });
   assert.deepEqual(await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json(),{answer:'Revision notes',sources:[]});
-  assert.deepEqual(await (await request('Find official practice.',{search:true})).json(),{answer:'Official practice materials',sources:[{url:'https://www.ets.org/gre/',title:'ETS'}]});
-  assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,200);
+  assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,400);
   assert.equal((await request('Tiny draft.',{mode:'essay'})).status,400);
-  const vocabResponse=await request('What does this mean?',{mode:'vocabulary',word:'  Adumbrate ',language:'English + Nepali',search:true});
+  const vocabResponse=await request('What does this mean?',{mode:'vocabulary',word:'  Adumbrate ',language:'English + Nepali'});
   assert.equal(vocabResponse.status,200);
   const wordSource=(await vocabResponse.json()).sources[0];
   assert.match(wordSource.title,/adumbrate/);
   assert.match(await (await fetch(base+wordSource.url,{headers})).text(),/PDF page 1/);
   assert.equal((await request('What is this?',{mode:'vocabulary',word:'not-found-word'})).status,400);
-  assert.equal((await request('Simulate provider failure')).status,502);
+  for (const failure of ['Simulate provider failure','Simulate quota notice']){
+    const fallback=await request(failure);
+    assert.equal(fallback.status,200);
+    assert.equal((await fallback.json()).fallback,true);
+  }
 },{
   args:['--import',stubModule],
-  env:{DEEPSEEK_API_KEY:'deepseek-fixture',OPENAI_API_KEY:'openai-fixture',GRE_TUTOR_ACCESS_TOKEN:'test-local-only'}
-});
-
-await checkServer(async base=>{
-  const headers={Authorization:'Basic '+Buffer.from('student:test-local-only').toString('base64'),'Content-Type':'application/json'};
-  const request=body=>fetch(base+'/api/tutor',{method:'POST',headers,body:JSON.stringify(body)});
-  const response=await request({mode:'coach',text:'What is the denominator for conditional probability?',topic:'Conditional probability given at least one'});
-  assert.deepEqual(await response.json(),{answer:'Focus on the eligible outcomes. [prob-condition]',sources:[{
-    title:'Conditional probability and complements',url:'/notes/prob-condition'
-  }]});
-  const search=await request({mode:'research',text:'Find official practice.'});
-  assert.equal(search.status,200);
-  assert.deepEqual((await search.json()).sources,[{url:'https://www.ets.org/gre/',title:'ETS'}]);
-},{
-  args:['--import',stubModule],
-  env:{GRE_ADAPTER_ENDPOINT:'https://adapter.example.test/v1/chat/completions',GRE_ADAPTER_MODEL:'gre-coach',GRE_ADAPTER_API_KEY:'adapter-fixture',
-    DEEPSEEK_API_KEY:'deepseek-fixture',OPENAI_API_KEY:'openai-fixture',GRE_TUTOR_ACCESS_TOKEN:'test-local-only'}
+  env:{GRE_AI:'',GRE_AI_ENDPOINT:'https://free-ai.example.test/v1/chat/completions',GRE_AI_MODEL:'fixture-model',GRE_TUTOR_ACCESS_TOKEN:'test-local-only'}
 });
 
 console.log('Question bank, adaptive review, assessment routes, HTTP and mocked provider checks passed.');

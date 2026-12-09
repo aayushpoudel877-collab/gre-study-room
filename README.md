@@ -2,15 +2,30 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 141 foundation and intermediate items plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and two full-length mock forms. The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results report raw practice performance. Live AI calls require provider secrets.
+**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 141 foundation and intermediate items plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and two full-length mock forms. The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results show raw results by section and estimated 130–170 and 0–6 scores. The AI tutor uses free services only and falls back to the built-in notes when they don't answer.
 
-## Run in your browser
+## Run it
 
-On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
+```
+docker compose up --build
+```
 
-For maintainers, the server starts with `node server.mjs` and the automated checks run with `node check.mjs`. Both commands use the Node.js standard library.
+Then open http://localhost:3000. Without Docker, run `node server.mjs` (Node.js 22 or later, no packages to install). The checks run with `node check.mjs`.
 
-To enable hosted coaching, add one or both of `DEEPSEEK_API_KEY` and `OPENAI_API_KEY` as Codespaces secrets scoped to the repository and restart the Codespace. Keep the preview port private. With both keys, ordinary coaching uses DeepSeek V4 Pro and cited web lookups use the OpenAI Responses API on allowed domains. With OpenAI alone, it handles both tasks. The service sends the exercise and learner's question or the submitted essay to the selected provider. Provider usage may incur charges. For a separate private HTTPS host, set a random `GRE_TUTOR_ACCESS_TOKEN` and sign in as `student` with that token. The app saves learning records and drafts in the current browser.
+On GitHub you can also choose **Code → Codespaces → Create codespace on main**. On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
+
+### AI tutor (free providers only)
+
+The tutor sends chat requests to one OpenAI-compatible endpoint. Nothing in the app calls a paid API.
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `GRE_AI_ENDPOINT` | `https://text.pollinations.ai/openai` | Pollinations needs no key. For Ollama use `http://localhost:11434/v1/chat/completions` (or `http://host.docker.internal:11434/...` from Docker). For Groq's free tier use `https://api.groq.com/openai/v1/chat/completions`. |
+| `GRE_AI_MODEL` | `openai` | The model name the endpoint expects, for example `llama3.1` on Ollama. |
+| `GRE_AI_API_KEY` | empty | Only for endpoints that need a key, such as Groq. Set it as an environment variable; the browser never sees it. |
+| `GRE_AI` | on | Set to `off` to skip AI calls. The tutor then answers with the matching study notes. |
+
+The free Pollinations tier is shared and sometimes rate-limited. When the endpoint fails, times out, or returns a quota notice, the server answers with the retrieved study notes and the page says so. The tutor sends the learner's question, the current exercise and a short summary of recent answers (or the essay draft) to the configured service. To put the app on a public host, set a random `GRE_TUTOR_ACCESS_TOKEN` and sign in as `student` with that token. Learning records and drafts stay in the browser.
 
 ## What the learner should experience
 
@@ -59,7 +74,7 @@ Run `node finetune/build-vocabulary.mjs` to generate the provenance corpus plus 
 
 The server builds a BM25 index of the original teaching notes. A supervised neural topic classifier with two hidden layers (18 and 12 units) reranks lexical matches. It trains reproducibly on startup from 48 labeled practice-query paraphrases plus the 16 original notes. With no lexical evidence, the retriever returns no notes. Each coaching request receives up to three relevant notes. The server returns clickable citations only for note IDs actually supplied to that request and removes unverified note markers.
 
-The hosted language model performs the tutoring. The retrieval model trains locally and adds context at inference time. DeepSeek V4 Pro uses high reasoning effort for coaching. A separate Qwen3 adapter workflow can train the tutor's response behavior and serve it through an OpenAI-compatible endpoint. Search requests use the separately configured web-search provider.
+The language model at `GRE_AI_ENDPOINT` writes the tutoring reply. The retrieval model trains locally and adds context to each request. The model itself is not retrained by learners' questions. The optional Qwen3 adapter workflow below can train the tutor's response style and serve it through the same setting.
 
 Run `node train-retrieval.mjs` to reproduce the keyword-only and hybrid comparison on 16 fixed, author-written evaluation queries excluded from classifier training. The current fixture retrieves the expected note in the top three for 15 of 16 queries with BM25 and 16 of 16 with the hybrid. This measures retrieval on a small internal set. It does not establish real-world tutoring accuracy, question difficulty calibration, or GRE score improvements.
 
@@ -71,7 +86,7 @@ For a CUDA training runner, generate and validate the data with `node finetune/b
 
 Review the A/B output against the per-case criteria and record the winner for every case in `grades.json` as an object keyed by case ID, with values `"A"`, `"B"`, or `"tie"`. Run `python finetune/qlora.py reveal` to identify which model won. Check mathematical correctness, answer leakage, citation validity, and natural Nepali before deploying, and expand the held-out set before making quality claims. GPU training and comparison require an external GPU run.
 
-Serve the vetted adapter over a trusted HTTPS endpoint or on the same host's loopback. For example, on a vLLM GPU host use `vllm serve Qwen/Qwen3-8B --revision MODEL_COMMIT --enable-lora --lora-modules gre-coach=/path/to/adapter` behind authenticated HTTPS. Set `GRE_ADAPTER_ENDPOINT` to the full `/v1/chat/completions` URL, `GRE_ADAPTER_MODEL` to `gre-coach`, and `GRE_ADAPTER_API_KEY` when the endpoint requires a bearer token. The app then routes coaching and essay feedback through the adapter with the same retrieval context. OpenAI web lookup remains independently configurable.
+Serve the vetted adapter over a trusted HTTPS endpoint or on the same host's loopback. For example, on a vLLM GPU host use `vllm serve Qwen/Qwen3-8B --revision MODEL_COMMIT --enable-lora --lora-modules gre-coach=/path/to/adapter` behind authenticated HTTPS. Set `GRE_AI_ENDPOINT` to the full `/v1/chat/completions` URL, `GRE_AI_MODEL` to `gre-coach`, and `GRE_AI_API_KEY` when the endpoint requires a bearer token. The app then routes coaching and essay feedback through the adapter with the same retrieval context. Nothing in this repository has been trained with this workflow yet; it needs a GPU run.
 
 ## Exam and curriculum map
 
@@ -81,7 +96,9 @@ Serve the vetted adapter over a trusted HTTPS endpoint or on the same host's loo
 | Verbal Reasoning | 12 questions in 18 minutes, then 15 in 23 minutes | Vocabulary in context, passage structure, arguments, inference, text completion with one to three blanks, and sentence equivalence. Include longer passages and their associated questions. |
 | Analytical Writing | One 30-minute Analyze an Issue task, presented first | Move from outlining to timed essays. Teach position, reasoning, examples, qualifications, organization, and clear writing. Give feedback anchored to the draft and ask the learner to revise a specific passage. |
 
-The full mock should follow the current 1-hour-58-minute exam shape, including section timing and section-level adaptation in Quant and Verbal. Use an on-screen calculator in Quant and allow marking, skipping, and revisiting questions within the active section. Allow automatic submission when time expires. Report raw accuracy, blanks, time, and skill breakdowns. Any GRE scaled-score estimate needs validation against official practice results and a clear uncertainty range. [ETS test structure](https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html) · [ETS score information](https://www.ets.org/gre/test-takers/general-test/scores/understand-scores.html)
+The two mock forms follow the format ETS has used since September 22, 2023: about 1 hour 58 minutes, the Issue essay first, then two Verbal and two Quant sections. The second section of each measure depends on the first: 8 or more correct out of 12 gives the harder second section. Within a section you can skip, mark, and go back to any question. Each section submits itself when its clock runs out, and the clock keeps running if you leave the page. Quant sections open with Quantitative Comparison questions, followed by five-option multiple choice, numeric entry, a select-all question and a data table. The Quant calculator works like the one on the test: four operations with order of operations, parentheses, square root, sign change, memory keys, and **Transfer display** to copy the result into a numeric-entry box. The real test also includes an unscored section; the mocks leave it out.
+
+Results show raw accuracy, blanks, time per question, route and skill breakdowns, plus score estimates. Verbal and Quant estimates come from a hand-set mapping (`scaledEstimate` in `assessment.js`): correct answers in both sections, with 6 extra points of credit for reaching the harder section, scaled onto 130–170 and shown with a ±4 range. It is not equated to ETS forms. The writing estimate uses only length, paragraphing and reasoning signposts; the AI tutor gives a rubric-based score and feedback on request. Compare both with an official POWERPREP result. [ETS test structure](https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html) · [ETS score information](https://www.ets.org/gre/test-takers/general-test/scores/understand-scores.html)
 
 ## How the tutor adapts
 
@@ -98,6 +115,19 @@ Track the question version, skill, difficulty, response, correctness, time, hint
 
 The learner controls when to request a hint or see the full explanation. During a timed mock, coaching and answer explanations appear in the review after submission. Objective answers are graded against verified keys. Writing feedback references the learner’s own draft and gives rubric-aligned revision advice.
 
+## How adaptivity works, and what the models are
+
+| Piece | What it does | What it is not |
+| --- | --- | --- |
+| Mock routing | 8 or more correct in a first section sends you to the harder second section. | Not item-level adaptive. ETS doesn't publish its routing rule, so 8/12 is our choice. |
+| Skill mastery | Bayesian Knowledge Tracing per skill (start 0.25, learn 0.12, guess 0.2, slip 0.1). Hinted or guessed answers count as practice but not as evidence, so they can't raise mastery on their own. Shown on Progress. | Parameters are set by hand, not fitted to data. |
+| Correctness model | A five-feature logistic regression (bias, mastery, difficulty, seen before, Quant or Verbal), trained online by gradient descent on your own unassisted answers in the browser. It starts from hand-set weights and moves as you practise. Today's recommendation takes due reviews first, then the skill with the lowest predicted chance of a correct answer. | A small per-learner model. It doesn't learn from other learners. |
+| Spaced review | Each skill's next review moves out 1, 1, 3, 7 and 14 days as you get fresh, unassisted answers right. A miss brings it back at once. Vocabulary cards have their own schedule. | |
+| Retrieval (RAG) | BM25 plus a small two-hidden-layer neural network reranker over 16 original teaching notes and the vocabulary cards. The top notes go into every tutor request, and the reply may cite only those notes. | The notes are fixed. The tutor doesn't add to them by itself. |
+| Fine-tuning | `finetune/` has a QLoRA workflow and data for a Qwen3-8B adapter. | Not run as part of this app. No trained adapter ships with it. |
+
+`node check.mjs` tests the scoring, routing, mastery, the correctness model and the calculator.
+
 ## Two agents, one study flow
 
 | Component | Responsibility |
@@ -106,7 +136,7 @@ The learner controls when to request a hint or see the full explanation. During 
 | Hosted teaching agent | Handles hard explanations, context-aware hints, bilingual coaching, essay feedback, and cited research. It receives the current exercise and the context needed for the learner’s request. Provider keys stay on the server. |
 | Reviewed content bank | Publishes versioned lessons, answer keys, explanations, assessment forms, and tagged original questions. It defines what the learner can be assessed on. |
 
-**Model strategy.** The starter has adapters for hosted DeepSeek V4 Pro and GPT-6.2 Astra. DeepSeek documents 1.6 trillion total and 49 billion active parameters for V4 Pro. Keep the provider replaceable and compare large models on the same held-out GRE questions, essay samples, and tutoring conversations. Track factual correctness, hint quality, clarity in English and Nepali, citation quality, latency, cost, and whether the learner gets a fresh follow-up question right. Use those results to choose models for routine and difficult requests. [DeepSeek V4 Pro model card](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro) · [OpenAI model documentation](https://developers.openai.com/api/docs/models)
+**Model strategy.** The tutor uses free OpenAI-compatible endpoints only: Pollinations by default, Ollama on your own machine, or Groq's free tier. Keep the provider replaceable and compare models on the same held-out GRE questions, essay samples, and tutoring conversations. Track factual correctness, hint quality, clarity in English and Nepali, citation quality, latency, and whether the learner gets a fresh follow-up question right.
 
 **Deployment.** Ship a browser-only interface through a private GitHub Codespaces preview during development. Start with browser-local progress. Add export and import before adding optional account-based sync. Keep provider access behind the server and make it clear when a question or essay draft is sent to a hosted provider. Provide a useful fallback lesson when a model call fails or the budget is exhausted.
 
@@ -143,7 +173,7 @@ Pick one milestone and open a focused issue. Include the GRE skill or learner pr
 
 ### Compare hosted tutors
 
-Run `node benchmark.mjs` to inspect six held-out scenarios and their review criteria. With a configured server running in the same environment, run `node benchmark.mjs --run http://127.0.0.1:3000` for measured responses, timing, and citations. This intentionally makes model requests, which may incur provider charges. Compare two configurations using separate runs and the same six scenarios. Have a reviewer record whether each reply is correct, teaches the next step, and satisfies the case-specific notes. Treat these small results as engineering evidence. A broader independent study is needed to measure learning gains or calibrate GRE readiness.
+Run `node benchmark.mjs` to inspect six held-out scenarios and their review criteria. With a configured server running in the same environment, run `node benchmark.mjs --run http://127.0.0.1:3000` for measured responses, timing, and citations. This makes real requests to the configured free AI service. Compare two configurations using separate runs and the same six scenarios. Have a reviewer record whether each reply is correct, teaches the next step, and satisfies the case-specific notes. Treat these small results as engineering evidence. A broader independent study is needed to measure learning gains or calibrate GRE readiness.
 
 ## Starting references
 
