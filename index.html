@@ -923,7 +923,7 @@ function learning(){
         results.append(card);
       }
     }
-    status.textContent=count===0?'No lessons match. Try another search.':query || courseTrack!=='all'?count+' lessons found':'';
+    status.textContent=count===0?'No lessons match. Try another search.':query || courseTrack!=='all'?count+(count===1?' lesson found':' lessons found'):'';
   }
   search.addEventListener('input',()=>{courseQuery=search.value;draw()});
   filter.addEventListener('change',()=>{courseTrack=filter.value;draw()});
