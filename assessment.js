@@ -279,6 +279,9 @@ function newAssessment(mode,itemBank,now=Date.now(),form=0,layout=null,random=Ma
   const schedule=mode==='mock'?(layout||mockLayout(random)).map(id=>mockPlan.find(spec=>spec.id===id)):mode==='advanced'?[
     {id:'q-advanced',title:'Advanced Quant',minutes:28,bank:advancedQuant},
     {id:'v-advanced',title:'Advanced Verbal',minutes:18,bank:advancedVerbal}
+  ]:mode==='prose'?[
+    {id:'v-prose-1',title:'Verbal Reasoning · Section 1',minutes:18,bank:itemBank.slice(0,12)},
+    {id:'v-prose-2',title:'Verbal Reasoning · Section 2',minutes:23,bank:itemBank.slice(12,27)}
   ]:[{id:'drill',title:'Mixed timed drill',minutes:15,bank:itemBank}];
   return {version:1,mode,form,started:now,sections:schedule.map(({bank,...spec})=>({
     ...spec,items:bank||(spec.unscored?unscoredItems(spec.id,itemBank,random):assessmentForms[form][spec.id])||[],answers:{},marked:{},pace:{},cursor:0
