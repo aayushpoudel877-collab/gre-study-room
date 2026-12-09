@@ -40,6 +40,8 @@ const vocabularyChecks=JSON.parse(vm.runInContext(`
     missDue:miss.due-now-2*vocabDay,
     hardDue:vocabSchedule(null,'hard','meaning',now).due-now,
     normalized:vocabNormalize('  LION’S   SHARE  '),
+    hooks:targetCards.filter(card=>vocabMemoryHook(card.term)?.length===2).length,
+    noHook:vocabMemoryHook('not a known word')===null,
     priorities:reviewDue.slice(0,2).map(card=>card.term),
     dueFirst:reviewDue[0].term===targetCards[30].term && reviewDue[1].term===firstVocab.term,
     futureSkipped:!vocabSession(targetCards,{[firstVocab.term]:{due:now+1}},now).includes(firstVocab)
@@ -55,6 +57,8 @@ assert.equal(vocabularyChecks.recalledBoth,true);
 assert.equal(vocabularyChecks.missDue,600000);
 assert.equal(vocabularyChecks.hardDue,14400000);
 assert.equal(vocabularyChecks.normalized,"lion's share");
+assert.equal(vocabularyChecks.hooks,24);
+assert.equal(vocabularyChecks.noHook,true);
 assert.equal(vocabularyChecks.dueFirst,true);
 assert.equal(vocabularyChecks.futureSkipped,true);
 console.log('Target vocabulary counts, both recall directions, and spaced reviews passed.');

@@ -42,6 +42,8 @@ Open **Learn → Vocabulary cards** for the Target Vocabulary deck. The source f
 
 Each session picks due cards before new cards. Attempt the answer before revealing it. Rate recall **Again** (10 minutes), **Hard** (4 hours), or **Got it** (1 to 120 days as successful reviews accumulate). Reviews prioritize the weaker direction for each word, and the progress counter shows words recalled both ways. The original starter cards remain accessible. Progress is stored in the browser. When a tutor provider is configured, **Ask about this word’s usage** grounds its answer in the target card’s English meanings and page reference.
 
+After revealing an answer, use **Make it stick** to link the word to a mental image or a sentence. The deck includes 24 worked memory cues, and every card can save your own cue in the current browser. **Cover answer and try again** lets you retrieve the answer once more on the same card. Rate your first attempt to keep the next review date tied to your unassisted recall.
+
 The source notes preserve the supplied text, so they can differ from edited study meanings. Targeted corrections cover some obvious spelling and meaning errors. Entries were not individually checked against a dictionary, so consult the page reference when a gloss is unclear.
 
 Run `node finetune/build-vocabulary.mjs` to generate the provenance corpus plus chat JSONL for 1,273 training headwords and 24 held-out headwords. All headwords are available for study. The held-out split is by normalized headword, including its repeated source entries. Run the QLoRA notebook with `dataset = 'vocabulary'` or pass `--dataset vocabulary` to the trainer and comparison. This vocabulary dataset is separate from the original general GRE coaching set.
