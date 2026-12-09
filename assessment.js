@@ -38,7 +38,7 @@ const mockVerbalGroups = [
     ['What evidence would best isolate the interface effect?',['Compare citation behavior of similar users randomly shown different orderings and given the same tasks.','Measure how long the course has existed.','Record the dates printed on three newspapers.','Ask readers to rank their courses in order of difficulty.'],0,'Random assignment with the same task varies interface ordering independently.'],
     ['Which claim would go beyond the evidence?',['The interface caused all of the citation change.','Early articles were quoted more often.','The archive used publication-date ordering.','Course assignments could have influenced demand.'],0,'The alternative explanation means full attribution is premature.']],
   ['gardens','A report argues that shared gardens strengthen neighborhood ties because residents who garden jointly report more conversations with neighbors. It offers this observation as evidence about communication rather than claiming to measure trust or collective decision-making.',
-    ['What is the report’s direct evidence?',['Joint gardeners report more conversations with neighbors.','Jewels were found near community gardens.','Neighborhood residents voted more often.','Residents answered a validated trust survey.'],0,'The observation concerns self-reported conversations.'],
+    ['What is the report’s direct evidence?',['Joint gardeners report more conversations with neighbors.','Residents reported making more neighborhood decisions together.','Neighborhood residents voted more often.','Residents answered a validated trust survey.'],0,'The observation concerns self-reported conversations.'],
     ['Which inference would extend beyond the direct evidence?',['Joint gardening increased residents’ trust in each other.','Some residents took part in shared gardening.','The report considers conversations.','The report distinguishes conversations from trust.'],0,'The report specifically says it does not measure trust.'],
     ['Which substitution best preserves the function of “rather than”?',['instead of','because of','in addition to','regardless of'],0,'The phrase distinguishes one scope of evidence from another.']],
   ['cells','A study detected a small average change in a cell marker after treatment, but individual specimens varied widely. The authors argue that the average is useful for comparing groups while warning that it is a poor basis for predicting how one specimen will respond.',
@@ -87,19 +87,73 @@ const mockFill = [
   choice('mock-fill-18','completion',1,'The analyst’s first forecast was ___, but she made it ___ after examining new evidence that narrowed the estimate to a two-week window.',null,[1,2],'The shorter window gives a more specific forecast than the initial broad one.',{type:'blanks',blanks:[['dishonest','broad','published'],['popular','controversial','more specific']]})
 ];
 
-const mockQuant=[
+const secondReadingGroups=[
+  ['ceramics','Archaeologists found that clay vessels from two sites resemble each other in shape. Chemical analysis showed that their clay had come from different deposits. The archaeologists interpret the shapes as possible evidence of shared designs, while the chemistry suggests local production at each site.',
+    ['What distinguishes the two kinds of evidence?',['Shape suggests a shared design while composition suggests different sources.','Chemistry establishes that all vessels came from one deposit.','Shape proves that no potters exchanged ideas.','Both kinds of evidence confirm the same clay source.'],'The physical similarity and chemical difference support different aspects of the interpretation.'],
+    ['What finding would most directly support local production?',['Kiln debris at both sites made from the corresponding local clay.','A modern display with vessels of comparable sizes.','A list of popular vessel designs from another continent.','A drawing of a possible trade route with no evidence of kilns.'],'Waste from firing local clay would provide direct evidence of production.'],
+    ['Which claim is consistent with the passage?',['The sites could have used similar designs without using the same clay.','Every vessel was imported from the same workshop.','Potters at the two sites could not have known the same designs.','The two sites used only one deposit.'],'The passage offers shared design and distinct material sources as compatible.']],
+  ['battery','A battery prototype delivered more power than the existing model during short tests. In repeated charge cycles, however, its capacity declined faster. The team considers it worth developing for devices that require brief bursts of power but plans additional durability tests before recommending it for daily use.',
+    ['What does the team see as the main trade-off?',['Higher short-term power and faster capacity loss.','Lower short-term power and longer service life.','Higher capacity and lower initial power.','Faster charging and an unchanged capacity.'],'The prototype provides more power but loses capacity faster over cycles.'],
+    ['What is the team’s proposed next step?',['Test durability further before recommending daily use.','End work on all high-power devices.','Deploy the prototype in all devices immediately.','Repeat only the short power test and ignore cycling.'],'The final sentence calls for development and further testing.'],
+    ['Which application best fits the result as described?',['A device that values short bursts of power.','A device that must keep its capacity through years of daily cycling.','Any device where the initial power rating is irrelevant.','A device that must draw no power at all.'],'The team identifies brief high-power use as the possible advantage.']],
+  ['pollen','A botanist studying ancient pollen found that samples from lake sediments disproportionately represent plants that release pollen into the wind. She therefore compared the pollen counts with preserved seeds, a record with a different bias toward plants whose seeds withstand decay.',
+    ['Why compare pollen with seeds?',['The two records can help correct for different biases.','Seeds show which pollen grains travelled farthest.','Pollen and seeds are chemically identical.','Only wind-pollinated plants produce seeds.'],'The sources reflect different processes and can provide complementary evidence.'],
+    ['Which result would call for caution about the pollen record alone?',['A plant is rare in the pollen but common among preserved seeds.','The sediment still contains pollen.','Seeds are sometimes found in lakes.','Two samples were measured on different days.'],'The discrepancy suggests pollen counts may underrepresent that plant.'],
+    ['What does the biologist assume about preserved seeds?',['They offer useful evidence even though preservation is selective.','They capture every plant equally.','They contain no historical information.','They resolve all difficulties in interpreting wind transport.'],'The method uses a second imperfect record to compare evidence.']],
+  ['labor','A report concludes that remote work reduced city-center lunch spending, based on a drop in card transactions. A critic observes that the report also found a rise in delivery orders to downtown offices, which were recorded through a separate payment system.',
+    ['What concern does the critic raise?',['The measured transactions may omit a category of downtown lunch spending.','The card transactions were all made by commuters.','Delivery orders never use a payment system.','Office workers purchased less food through every channel.'],'Orders through another payment system may offset the decline in card spending.'],
+    ['Which data would best address the concern?',['Combined spending from restaurant terminals and office delivery orders over the same period.','Only surveys of employees about commuting distance.','A list of offices with kitchens.','Transactions from suburban grocery stores.'],'Combining the relevant channels tests whether total downtown spending fell.'],
+    ['What conclusion is safest given the evidence?',['Spending fell on the measured channel, while the change in total spending remains uncertain.','Remote work increased all downtown spending.','Payment data cannot be used for economic research.','Every customer shifted to delivery.'],'The original observation stands, but it covers an incomplete set of payments.']],
+  ['floodplains','Floodplain restoration rebuilt channels and allowed water to spread over surrounding fields. The project reduced peak flow downstream during moderate storms. During two exceptionally large storms no reduction was detected, possibly because the fields had reached their storage capacity before the peak arrived.',
+    ['What qualifies the restoration result?',['Benefits were observed during moderate storms, with no observed reduction in two very large ones.','Every storm produced a lower downstream peak.','The project was monitored only during exceptionally large storms.','Water never spread outside the channels.'],'The effect differs across the observed storm sizes.'],
+    ['What evidence would support the possible explanation?',['Measurements showing that the fields were already inundated before the large-storm peaks.','A record showing that moderate storms fell outside the watershed.','A survey of the best crops for dry fields.','Photos of the channels taken before restoration.'],'Saturation before the peak would limit the fields’ capacity to store additional water.'],
+    ['Which description best matches the authors’ explanation?',['A plausible capacity constraint that further measurements could test.','A demonstrated cause of all downstream floods.','A claim that water storage is unrelated to flow.','A proof that storm size cannot affect restoration.'],'The authors use “possibly” and identify a concrete mechanism to test.']],
+  ['paintings','Several unsigned paintings were attributed to a well-known studio because their pigments matched those of signed works. An art historian notes that the same suppliers served much of the city. She proposes comparing underdrawings, which may preserve workshop-specific habits even when materials are widely shared.',
+    ['Why might pigment matching give weak evidence?',['Artists outside the studio could buy the same materials.','Studio artists used no pigments.','Historical suppliers seldom served more than one customer.','Chemical analysis shows who painted a picture directly.'],'A material common to several workshops cannot uniquely identify one.'],
+    ['Why does the historian prefer underdrawings?',['Execution habits may distinguish workshops that use similar materials.','Underdrawings are always visible from across a gallery.','Underdrawings can be dated without examining any material.','Other paintings in the city lacked underdrawings.'],'The passage suggests technique can retain workshop-specific patterns.'],
+    ['Which analogy has the closest logical structure?',['Identify a baker by a distinctive shaping technique when several bakeries buy the same flour.','Judge a painting by its market price when its style is unknown.','Assign all handwritten notes to a single writer because they use a shared alphabet.','Determine a publisher by measuring the weight of a book.'],'A shared input is less diagnostic than a distinctive process.']]
+];
+
+const alternateReading=secondReadingGroups.flatMap(([id,passage,...items],group)=>
+  items.map(([prompt,options,explanation],i)=>{
+    const shift=(group+i+1)%options.length;
+    return choice('mock-b-v-'+id+'-'+ordinal[i],group<3?'reading':'inference',group<3?1:2,prompt,
+      [...options.slice(shift),...options.slice(0,shift)],[(options.length-shift)%options.length],explanation,{passage});
+  }));
+
+const alternateFill=[
+  choice('mock-b-fill-1','completion',1,'The spokesperson was ___ about the delay, giving the cause and a clear new date.',['evasive','forthcoming','equivocal','resigned'],[1],'A forthcoming speaker is open and willing to supply information.'),
+  choice('mock-b-fill-2','equivalence',1,'Select two. The scattered receipts produced a ___ account of costs, leaving several purchases undocumented.',['comprehensive','partial','fragmentary','coherent','deliberate','precise'],[1,2],'Both partial and fragmentary fit the missing purchases.'),
+  choice('mock-b-fill-3','completion',1,'The rules seemed ___ at first, but one example made them ___.',null,[1,2],'The example moves the rules from hard to understand to clear.',{type:'blanks',blanks:[['simple','obscure','irrelevant'],['outdated','arbitrary','clear']]}),
+  choice('mock-b-fill-4','completion',2,'The policy’s ___ was easy to explain, but its implementation proved ___ when local agencies interpreted the instructions in ___ ways.',null,[0,1,2],'A common objective can be simple while divergent local interpretations make implementation difficult.',{type:'blanks',blanks:[['objective','failure','footnote'],['automatic','difficult','harmless'],['identical','consistent','divergent']]}),
+  choice('mock-b-fill-5','equivalence',2,'Select two. With every alternative ruled out, the committee considered the result ___ under the stated rules.',['inevitable','unlikely','mercurial','unavoidable','inconclusive','fortuitous'],[0,3],'Both describe an outcome that cannot be avoided under the rules.'),
+  choice('mock-b-fill-6','completion',2,'The scholar found the theory initially ___ but ultimately ___ because it failed on the most clearly documented case.',null,[2,1],'An account can initially seem plausible while failing a decisive test.',{type:'blanks',blanks:[['irrelevant','unintelligible','plausible'],['complete','unconvincing','unassailable']]}),
+  choice('mock-b-fill-7','completion',1,'The speaker repeated the directions to ___ their importance.',['diminish','emphasize','conceal','doubt'],[1],'Repeating the directions calls attention to their importance.'),
+  choice('mock-b-fill-8','equivalence',1,'Select two. The signs gave ___ warnings, specifying both the danger and the exact area to avoid.',['explicit','cryptic','indirect','unmistakable','inconsistent','redundant'],[0,3],'Explicit and unmistakable both fit a clear warning.'),
+  choice('mock-b-fill-9','completion',1,'The restaurant was ___ at noon, with only two occupied tables, and ___ an hour later, when nearly every table had filled.',null,[0,1],'The change from few customers to a nearly full room supports quiet and crowded.',{type:'blanks',blanks:[['quiet','popular','crowded'],['empty','crowded','unknown']]}),
+  choice('mock-b-fill-10','completion',1,'The mentor asked for a more ___ account, including the exact dates and amounts.',['vague','specific','ornate','emotional'],[1],'The request for exact details indicates specificity.'),
+  choice('mock-b-fill-11','equivalence',1,'Select two. Despite years of use, the guide remained ___; none of its pages were stained, torn, or marked.',['pristine','annotated','obsolete','spotless','abridged','fragile'],[0,3],'Both describe a book in clean condition.'),
+  choice('mock-b-fill-12','completion',1,'The manager wanted to ___ errors, so every invoice was checked twice.',['publicize','prevent','multiply','conceal'],[1],'A second check is intended to catch or prevent errors.')
+];
+
+const quantForms=[
+[
   [[8,14,2,6],[9,13,3,8]],
   [[10,15,4,7],[11,16,5,9]],
   [[12,17,2,11],[13,19,4,12]]
-].map((groups,section)=>groups.flatMap((group,index)=>
-  quantItems(group,section===2).map(q=>({...q,id:'mock-q-'+section+'-'+index+'-'+q.id}))));
+],[
+  [[14,21,3,13],[15,22,4,14]],
+  [[16,25,5,17],[17,27,6,18]],
+  [[18,29,2,19],[19,31,4,20]]
+]].map((sections,form)=>sections.map((groups,section)=>groups.flatMap((group,index)=>
+  quantItems(group,section===2).map(q=>({...q,id:'mock-q-'+form+'-'+section+'-'+index+'-'+q.id})))));
 
-function quantSection(section,count){
-  const bank=mockQuant[section];
+function quantSection(section,count,form=0){
+  const bank=quantForms[form][section];
   const selected=section===0
     ? [...bank.slice(0,10),...bank.slice(12,14)]
     : [...bank.slice(0,10),bank[12],bank[14],bank[16],bank[18],bank[19]];
-  selected[10]=tableQuestion('mock-q-table-'+section,section===2?2:1,17+section);
+  selected[10]=tableQuestion('mock-q-table-'+form+'-'+section,section===2?2:1,17+section+form*5);
   return selected.slice(0,count);
 }
 const mockBanks={
@@ -110,6 +164,15 @@ const mockBanks={
   v2low:[...mockReading.slice(6,15),...mockFill.slice(12,18)],
   v2high:[...mockReading.slice(27,36),...mockFill.slice(6,12)]
 };
+const alternateMockBanks={
+  q1:quantSection(0,12,1),
+  q2low:quantSection(1,15,1),
+  q2high:quantSection(2,15,1),
+  v1:[...mockReading.slice(15,21),...alternateFill.slice(0,3),...alternateFill.slice(6,9)],
+  v2low:[...mockReading.slice(21,27),...alternateReading.slice(0,6),...alternateFill.slice(9,12)],
+  v2high:[...mockReading.slice(39,42),...alternateReading.slice(9,18),...alternateFill.slice(3,6)]
+};
+const assessmentForms=[mockBanks,alternateMockBanks];
 
 const mockPlan=[
   {id:'essay',title:'Analytical Writing',minutes:30},
@@ -119,10 +182,10 @@ const mockPlan=[
   {id:'q2',title:'Quantitative Reasoning · Section 2',minutes:26}
 ];
 
-function newAssessment(mode,itemBank,now=Date.now()){
+function newAssessment(mode,itemBank,now=Date.now(),form=0){
   const schedule=mode==='mock'?mockPlan:[{id:'drill',title:'Mixed timed drill',minutes:15}];
-  return {version:1,mode,started:now,sections:schedule.map(spec=>({
-    ...spec,items:mode==='drill'?itemBank:mockBanks[spec.id]||[],answers:{},marked:{},pace:{},cursor:0
+  return {version:1,mode,form,started:now,sections:schedule.map(spec=>({
+    ...spec,items:mode==='drill'?itemBank:assessmentForms[form][spec.id]||[],answers:{},marked:{},pace:{},cursor:0
   })),current:0};
 }
 
@@ -142,7 +205,7 @@ function finishSection(session,now){
   if (section.id==='v1' || section.id==='q1'){
     const correct=section.items.filter(q=>gradeQuestion(q,section.answers[q.id])).length;
     const route=correct>=8?'high':'low';
-    session.sections[index+1].items=mockBanks[section.id[0]+'2'+route];
+    session.sections[index+1].items=assessmentForms[session.form||0][section.id[0]+'2'+route];
     session.sections[index+1].route=route;
   }
   session.current++;

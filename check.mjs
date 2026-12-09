@@ -57,7 +57,7 @@ const assessments=JSON.parse(vm.runInContext(`
   startSection(strong,300);
   for(const q of strong.sections[1].items) strong.sections[1].answers[q.id]=q.key;
   finishSection(strong,400);
-  const all=Object.values(mockBanks).flat();
+  const all=assessmentForms.flatMap(form=>Object.values(form).flat());
   JSON.stringify({
     sizes:blank.sections.map(s=>s.items.length),
     times:blank.sections.map(s=>s.minutes),
@@ -67,6 +67,8 @@ const assessments=JSON.parse(vm.runInContext(`
     unique:new Set(all.map(q=>q.id)).size===all.length,
     disjoint:!all.some(q=>questions.some(practice=>practice.id===q.id || practice.prompt===q.prompt && practice.passage===q.passage && q.type!=='numeric')),
     forms:Object.fromEntries(Object.entries(mockBanks).map(([key,value])=>[key,value.length])),
+    alternateSizes:Object.values(alternateMockBanks).map(items=>items.length),
+    alternateFirst:newAssessment('mock',[],100,1).sections[1].items[0].id!==strong.sections[1].items[0].id,
     fraction:gradeQuestion({type:'numeric',answer:'1/2'},' 0.50 '),
     invalid:gradeQuestion({type:'numeric',answer:'1/2'},'1/0'),
     blanks:gradeQuestion({type:'blanks',key:[1,0]},[0,1]),
@@ -75,7 +77,7 @@ const assessments=JSON.parse(vm.runInContext(`
 `,sandbox));
 assert.deepEqual(assessments,{
   sizes:[0,12,15,12,15],times:[30,18,23,21,26],deadline:true,blankRoute:'low',strongRoute:'high',unique:true,disjoint:true,
-  forms:{q1:12,q2low:15,q2high:15,v1:12,v2low:15,v2high:15},fraction:true,invalid:false,blanks:false,valid:true
+  forms:{q1:12,q2low:15,q2high:15,v1:12,v2low:15,v2high:15},alternateSizes:[12,15,15,12,15,15],alternateFirst:true,fraction:true,invalid:false,blanks:false,valid:true
 });
 
 async function checkServer(check,{env={},args=[]}={}) {

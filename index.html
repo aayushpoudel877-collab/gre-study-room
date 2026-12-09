@@ -519,14 +519,14 @@ function tests(){
   } else {
     card.append(element('p','Build pacing with a 15-minute mixed drill, or take a 1 hour 58 minute full-length practice test. The clock runs even if you leave the page.'));
     const actions=element('div','','actions');
-    for (const [mode,title] of [['drill','Start mixed drill'],['mock','Start full-length mock']]){
+    for (const [mode,title,form] of [['drill','Start mixed drill',0],
+      ...assessmentForms.map((bank,index)=>['mock','Start mock '+(index+1)+((learner.completedForms||[]).includes(index)?' again':''),index])]){
       actions.append(button(title,()=>{
-        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():[]);
-        const mockCount=(learner.testHistory||[]).filter(record=>record.mode==='mock').length;
-        learner.assessment.essayPrompt=essayPrompts[5+Math.min(1,mockCount)].text;
+        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():[],Date.now(),form);
+        learner.assessment.essayPrompt=essayPrompts[5+form].text;
         save();
         openAssessment();
-      },mode==='mock'));
+      },mode==='mock' && !(learner.completedForms||[]).includes(form)));
     }
     card.append(actions);
   }
@@ -538,7 +538,11 @@ function tests(){
     const previous=element('details');
     previous.append(element('summary','Recent test history'));
     for(const record of learner.testHistory.slice().reverse()){
-      previous.append(element('p',new Date(record.finished).toLocaleDateString()+' · '+(record.mode==='mock'?'Mock':'Drill')+' · '+record.correct+'/'+record.count+' correct'));
+      const summary=element('div','','topic');
+      summary.append(element('span',new Date(record.finished).toLocaleDateString()+' · '+(record.mode==='mock'?'Mock '+((record.form||0)+1):'Drill')+' · '+record.correct+'/'+record.count+' correct'));
+      const saved=learner.assessmentArchive?.find(session=>session.finished===record.finished);
+      if (saved) summary.append(button('Review',()=>assessmentResults(saved)));
+      previous.append(summary);
     }
     card.append(previous);
   }
@@ -554,7 +558,8 @@ function capturePace(section,now=Date.now()){
 function recordCompleted(session){
   const all=session.sections.flatMap(section=>section.items.map(q=>[q,section]));
   const correct=all.filter(([q,section])=>gradeQuestion(q,section.answers[q.id])).length;
-  learner.testHistory=[...(learner.testHistory||[]),{mode:session.mode,finished:session.finished,count:all.length,correct}].slice(-8);
+  learner.testHistory=[...(learner.testHistory||[]),{mode:session.mode,form:session.form,finished:session.finished,count:all.length,correct}].slice(-8);
+  if (session.mode==='mock') learner.completedForms=[...new Set([...(learner.completedForms||[]),session.form||0])];
   if (session.mode==='drill'){
     for (const [q,section] of all){
       if (!answered(q,section.answers[q.id])) continue;
@@ -562,6 +567,7 @@ function recordCompleted(session){
     }
   }
   learner.lastAssessment=session;
+  learner.assessmentArchive=[...(learner.assessmentArchive||[]),session].slice(-5);
 }
 function completeSection(session){
   capturePace(session.sections[session.current]);
@@ -712,6 +718,7 @@ function assessmentResults(session){
   go('Tests',()=>{
     const card=element('article');
     card.append(element('h1','Test review'),element('p','Review the original questions, your responses, and the answer explanations. These are raw practice results.'));
+    if (session.mode==='mock') card.append(element('p','Mock '+((session.form||0)+1)+' · '+new Date(session.finished).toLocaleDateString(),'muted'));
     const missed=new Map();
     for (const section of session.sections){
       for (const q of section.items){
