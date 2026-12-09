@@ -2,7 +2,7 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The app is in active development. The current build includes 22 skill lessons, a resumable diagnostic, 141 original practice questions, learner goals, prerequisite suggestions and scheduled review, five writing prompts with saved revisions, official practice score tracking, timed mixed drills, and two full-length practice forms with foundation and challenge routes. The mock bank is separate from ordinary practice. A retake of the same form can reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
+**Project status.** The in-app course includes 36 lessons across Quant, Verbal, Writing, and test strategy, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills across a resumable diagnostic, 141 original questions, prerequisite suggestions, and scheduled review. The app also offers five writing prompts with saved revisions, official practice score tracking, timed mixed drills, and two full-length practice forms with foundation and challenge routes. The mock bank is separate from ordinary practice. A retake of the same form can reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
 
 ## Run in your browser
 
@@ -22,6 +22,19 @@ To enable hosted coaching, add one or both of `DEEPSEEK_API_KEY` and `OPENAI_API
 6. **Prepare for exam conditions.** Progress from untimed lessons to mixed timed sets and full mocks. Review accuracy and pacing by skill and compare progress with official POWERPREP results.
 
 For example, if a learner treats a 20% discount followed by a 25% increase as a net 5% increase, the tutor should show that the two percentages have different bases. It can work through a price moving from Rs. 800 to Rs. 640 and back to Rs. 800, then give a new problem with different numbers to test transfer.
+
+## Study inside the app
+
+Open **Learn** and choose a course area, search for a topic, or resume the last unfinished lesson. Every lesson contains concept notes, a worked example, a common mistake, and a self-check with an explanation. Lessons link to the relevant practice skill, Writing, or timed tests. Mark a lesson complete when you finish. Course and vocabulary progress are saved in the current browser.
+
+| Course area | Material included |
+| --- | --- |
+| Quant | Number sense, fractions, percentages, divisibility, ratios, work rates, exponents, sequences, linear and quadratic algebra, systems, inequalities, coordinate geometry, angles, area, circles, solids, weighted means, statistics, graphs, probability, counting, and question formats. |
+| Verbal | Main idea, details, sentence selection, inference, assumptions, tone, sentence structure, single- and multi-blank completion, sentence equivalence, and vocabulary in context. |
+| Writing and test strategy | Analyze an Issue instructions, thesis, reasons, counterarguments, examples, an original annotated response, revision, pacing, and a study routine. |
+| Quick reference and vocabulary | 13 concise method and formula summaries and 60 vocabulary cards with original example sentences. |
+
+All course text, examples, and self-checks are included in `learning.js` and work without a model account. The Resources screen links to ETS for official materials and benchmarks.
 
 ## Exam and curriculum map
 

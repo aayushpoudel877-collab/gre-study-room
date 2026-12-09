@@ -97,129 +97,19 @@ const multis=[
   ['blank-a',1,'The first report was ___ because its data were incomplete. Once the missing records arrived, the conclusion became ___.',[['definitive','provisional','unrelated'],['better supported','more doubtful','obsolete']],[1,0],'Incomplete data call for a provisional report. The added records improve support.'],
   ['blank-b',1,'The map was ___ about locations: it marked every trail, although it ___ all information about their difficulty.',[['inaccurate','detailed','outdated'],['verified','omitted','included']],[1,1],'Marking every trail shows detail. The contrast indicates that difficulty information was omitted.'],
   ['blank-c',1,'Her first draft was too ___. She revised it to include fewer claims and ___ the two strongest examples.',[['narrow','broad','precise'],['develop','discard','conceal']],[1,0],'Fewer claims narrow the scope. Developing strong examples gives depth to the remaining claims.'],
-  ['blank-d',2,'The new evidence neither ___ the old theory nor rendered it wholly ___. Instead, it required a ___ revision of one assumption.',[['confirmed','discarded','borrowed'],['untenable','plausible','familiar'],['targeted','wholesale','irrelevant']],[0,0,0],'The evidence falls between confirmation and rejection. Revising one assumption is targeted.'],
-  ['blank-e',2,'The author’s ___ rests on figures often cited without context. Once that context is supplied, the figures can be read in opposite ways and therefore prove ___ as evidence of a recent decline.',[['argument','silence','digression'],['decisive','ambiguous','uncontested']],[0,1],'The first blank describes a claim supported by figures. The competing interpretations make the figures ambiguous.'],
-  ['blank-f',2,'The study was praised for its ___: instead of presenting the preliminary trend as ___, the authors documented its substantial ___.',[['brevity','caution','partisanship'],['tentative','blurred','conclusive'],['uncertainty','popularity','longevity']],[1,2,0],'Documenting uncertainty instead of treating a trend as conclusive shows caution.']
-].map(([id,level,prompt,blanks,key,explanation])=>choice(id,'multiblank',level,prompt,null,key,explanation,{type:'blanks',blanks}));
-
-const structureItems=[
-  ['struct-a',1,'The town added bike parking. For example, it installed racks outside three markets.','What does the second sentence do?',['Gives an example of the change','Rejects the change','Identifies the parking costs','Reports a conflicting result'],'The racks illustrate the added parking.'],
-  ['struct-b',1,'A solar oven heated water quickly in the trial. The trial took place on a cloudless afternoon.','Why is the second sentence relevant?',['It describes a condition that may limit the finding.','It claims the water froze.','It compares the oven to another appliance.','It shows the exact heating rate.'],'A single condition limits what the result tells us about other weather.'],
-  ['struct-c',1,'Some residents supported larger parks. Others asked the city to improve existing parks before adding new ones.','How does the second sentence relate to the first?',['It introduces a different priority.','It provides a definition.','It confirms that all residents agree.','It repeats the first position.'],'The second group prioritizes improvement over expansion.'],
-  ['struct-d',2,'Increased traffic is often attributed to rising population. Yet in one city, the number of trips grew while the population fell. The authors suggest that changes in the location of jobs may account for this case.','What role does the second sentence play?',['It gives a case the common explanation does not readily account for.','It proves that population determines traffic.','It introduces an unrelated recommendation.','It presents the authors’ alternative explanation.'],'The city example motivates the alternative explanation in the third sentence.'],
-  ['struct-e',2,'An earlier study called the policy ineffective because total attendance stayed flat. A reanalysis shows attendance rising among newcomers and falling among regulars. The total concealed these opposing changes.','What is the function of the reanalysis?',['It revises an interpretation by examining subgroups.','It disputes the calculation of the total.','It argues that attendance rose for every subgroup.','It proves that the two groups had identical attendance.'],'The overall total stands, but subgroup patterns change the interpretation.'],
-  ['struct-f',2,'Both critics consider the film technically accomplished. They disagree on whether its restraint conveys grief or stifles it.','How are the views organized?',['An area of agreement is followed by a difference in judgment.','One critic is shown to reverse a view.','The author uses box-office data to evaluate the critics.','The two views are merged into a single conclusion.'],'The opening establishes common ground before isolating disagreement.']
-].map(([id,level,passage,prompt,options,explanation],index)=>{
-  const shift=(index+1)%options.length;
-  return choice(id,'structure',level,prompt,[...options.slice(shift),...options.slice(0,shift)],[(options.length-shift)%options.length],explanation,{passage});
-});
-
-const deeperQuant=[2,3,4,5,6,7].flatMap((n,index)=>{
-  const hard=index>=3;
-  const level=hard?2:1;
-  const bounds=hard?['x ≤ 0 or x ≥ '+(2*n),'0 ≤ x ≤ '+(2*n),'x < 0 or x > '+(2*n),'x ≥ '+(2*n)]:['1 < x < '+(2*n-1),'1 ≤ x ≤ '+(2*n-1),'x > '+(2*n-1),'x < 1 or x > '+(2*n-1)];
-  const shift=n%bounds.length;
-  return [
-    numeric('power-'+n,'powers',level,hard?'If '+n+'^(2x − 1) = '+n+'^'+(2*n+1)+', find x.':'Write '+(n+1)+'^'+(n+2)+' × '+(n+1)+'² as '+(n+1)+' to a single power. Enter the exponent.',
-      String(hard?n+1:n+4),hard?'Set the exponents equal and solve 2x − 1 = '+(2*n+1)+'.':'Add '+(n+2)+' and 2 because the bases are equal.'),
-    choice('abs-'+n,'absolute',level,hard?'Which is the complete solution to |2x − '+(2*n)+'| ≥ '+(2*n)+'?':'Which is the complete solution to |x − '+n+'| < '+(n-1)+'?',
-      [...bounds.slice(shift),...bounds.slice(0,shift)],[(bounds.length-shift)%bounds.length],hard?'Divide by 2 and take the values at least '+n+' units from '+n+'. Include the endpoints.':'Take values strictly within '+(n-1)+' units of '+n+'.'),
-    numeric('set-'+n,'sets',level,hard?'A team has '+(n+2)+' members. How many choices are there for a chair and a different recorder?':'A club has '+(3*n)+' members who cycle, '+(2*n)+' who swim, and '+n+' who do both. How many do at least one activity?',
-      String(hard?(n+2)*(n+1):4*n),hard?'Select the chair, then choose the recorder from the remaining members.':'Add both group sizes and subtract the overlap.'),
-    numeric('spread-'+n,'distribution',level,hard?'A list has range '+(2*n)+' and median '+(3*n)+'. Multiply each value by 3 and subtract '+n+'. What is the new range?':'Find the median of '+[n+6,n,n+2,n+8,n+4].join(', ')+'.',
-      String(hard?6*n:n+4),hard?'Multiplying by 3 triples the range. Subtracting a fixed amount leaves it unchanged.':'Sort the values and select the third.')
-  ];
-});
-
-function tableQuestion(id,level,scale){
-  const adjustment=scale%7;
-  const table={caption:'Trail registrations by season',columns:['Trail','Spring','Autumn'],rows:[
-    ['Ridge',6*scale,8*scale],['Lake',9*scale,(12+adjustment)*scale],['Forest',10*scale,10*scale]
-  ]};
-  const prompt=level===1?'How many registrations did the Ridge trail receive across both seasons?':'What was the percentage increase in total registrations from spring to autumn? Enter the number without a percent sign.';
-  return {...numeric(id,'table',level,prompt,level===1?String(14*scale):String(4*(5+adjustment)),
-    level===1?'Add Ridge’s spring and autumn counts.':'Spring totals '+(25*scale)+' and autumn totals '+((30+adjustment)*scale)+'. Divide the increase by the spring total and multiply by 100.'),table};
-}
-
-const dataAndGeometry=[2,3,5,7,9,11].flatMap((n,index)=>{
-  const level=index>=3?2:1;
-  const options=level===1?[n*n+n,n*n,4*n*n,2*n*n]:[n*n*n,2*n*n*n,4*n*n*n,8*n*n*n];
-  const shift=index%options.length;
-  return [
-    tableQuestion('table-'+n,level,n),
-    choice('circle-'+n,'circles',level,level===1?'A circle has radius '+n+'. What is its area?':'A cylinder has radius '+n+' and height '+(2*n)+'. What is its volume?',
-      [...options.slice(shift),...options.slice(0,shift)].map(value=>value+'π'),[(1-shift+options.length)%options.length],level===1?'Square the radius and multiply by π.':'Multiply the circular base area πr² by the height.')
-  ];
-});
-
-const essayPrompts = [
-  ['schools','Schools should give students more freedom to choose what they study.'],
-  ['libraries','Public libraries should devote more of their budgets to digital services than to printed collections.'],
-  ['cities','Cities should prioritize reliable public transportation over road expansion.'],
-  ['failure','Courses should reward students for revising unsuccessful work as much as for succeeding on the first attempt.'],
-  ['teams','Teams make better decisions when they require members to defend a position they initially oppose.'],
-  ['research','When public funds support research, researchers should prioritize questions with immediate practical applications.'],
-  ['communities','Local communities should make decisions about historic buildings even when those decisions affect national interests.']
-].map(([id,text])=>({id,text:text+' Discuss the extent to which you agree or disagree. Support your position with reasons and examples, and consider circumstances in which the claim may be more or less persuasive.'}));
-
-const hintPrompts = {
-  percent:'Write the amount you are taking the percentage of before doing any arithmetic. Recheck the base after each change.',
-  algebra:'Collect terms with the unknown together. If the question has an inequality, check the sign of any number you divide by.',
-  data:'Write total = mean × count. Work with totals before combining groups or solving for a missing value.',
-  geometry:'Draw a quick sketch and label the known dimensions. Check whether the result needs linear units, square units, or a percentage.',
-  integers:'Write the nearest smaller multiple or list the factors of the numbers given. Verify that the result meets every divisibility condition.',
-  ratio:'Convert each quantity to a common unit. For work questions, find the fraction of the job completed per hour by each machine.',
-  probability:'List favorable outcomes and the total outcomes for each event. Reduce the available count after a draw without replacement.',
-  coordinate:'Write the horizontal and vertical differences separately. If you need an intercept, plug a known point into the line equation.',
-  comparison:'Simplify the difference A − B, or try legal values on both sides of a boundary. One example alone cannot establish a universal claim.',
-  completion:'Replace the blank with a plain word of your own. Then inspect contrast or support clues before looking at the answer options.',
-  equivalence:'First discard words that do not fit the sentence. Among the remaining words, find the pair that produces equivalent meanings.',
-  reading:'Point to the precise sentence that supports your choice. Reject an option if its quantity, strength, or scope goes beyond that sentence.',
-  inference:'Identify the claim and what was actually observed. Look for a case where the observations hold but the claim could still be false.',
-  vocabulary:'Read the clause before and after the word. Replace the word with a simple paraphrase that keeps the sentence’s meaning.',
-  powers:'Rewrite both sides with a common base or simplify each root before solving.',
-  absolute:'Locate the center and distance on a number line. Check the endpoints.',
-  sets:'Sketch two overlapping circles, or choose the people for distinct roles in order.',
-  distribution:'Sort first for a median. For range, follow how the minimum and maximum move.',
-  multiblank:'Find the clearest blank and jot down a plain-language meaning. Then check the clue on the other side of the linking word.',
-  structure:'Compare the sentence with the prior claim. Ask whether it illustrates, limits, or challenges it.',
-  table:'Underline the row, column and unit named in the question. Compare totals only after identifying the starting value.',
-  circles:'If you are given the diameter, halve it first. Then identify whether the problem asks for a length, area, or volume.'
-};
-
-const prerequisites={
-  ratio:['percent'],probability:['percent','sets'],coordinate:['algebra'],comparison:['algebra','absolute'],
-  powers:['integers'],absolute:['algebra'],distribution:['data'],table:['data','percent'],circles:['geometry','powers'],
-  inference:['reading','structure'],equivalence:['vocabulary','completion'],
-  multiblank:['completion','vocabulary'],structure:['reading']
-};
-
-function practiceSignal(q,value,hints,seconds) {
-  if (hints) return 'Needed a hint';
-  if (!gradeQuestion(q,value)) return topics[q.topic].area==='Quant'?'Check setup or calculation':'Check the sentence or passage evidence';
-  if (seconds>(topics[q.topic].area==='Quant'?125:105)) return 'Practice a faster method';
-  return 'Independent answer';
-}
-
-function asFraction(value) {
-  const text=String(value).trim().replace('−','-');
-  if (text.length>40) return null;
-  if (/^[+-]?\d+\s*\/\s*\d+$/.test(text)) {
-    const [numerator,denominator]=text.split('/').map(part=>BigInt(part.trim()));
-    return denominator===0n?null:[numerator,denominator];
-  }
-  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
-  const magnitude=text.replace(/^[+-]/,'');
-  const [whole,decimals='']=magnitude.split('.');
-  return [BigInt((whole||'0')+decimals)*(text.startsWith('-')?-1n:1n),10n**BigInt(decimals.length)];
-}
-
-function gradeQuestion(q,response) {
-  if (q.type==='numeric') {
-    const actual=asFraction(response);
-    const expected=asFraction(q.answer);
-    return Boolean(actual && expected && actual[0]*expected[1]===expected[0]*actual[1]);
-  }
-  if (q.type==='blanks') return Array.isArray(response) && response.length===q.key.length && q.key.every((answer,i)=>response[i]===answer);
-  return Array.isArray(response) && response.length===q.key.length && q.key.every(answer=>response.includes(answer));
-}
+  ['blank-d',2,'The new evidence neither ___ the old theory nor rendered it wholly ___. Instead, it required a ___ revision of one assumption.',[['confirmed','discarded','borrowed'],['untenable','plausible','familiar'],['targeted','wholesale','irrelevant']],[0,0,0],'The evidence falls between confirmatkm=�h��춻�q�^wne verified counterexample refutes the universal claim.'],
+  ['reticent','reserved or reluctant to speak','She was reticent about plans she had yet to finalize.'],
+  ['salient','especially noticeable or important','The salient difference was the time each group spent practicing.'],
+  ['skeptical','inclined to doubt or require evidence','The reviewers remained skeptical until the finding was replicated.'],
+  ['spurious','false or only apparently valid','A common cause may account for the spurious correlation.'],
+  ['substantiated','supported by evidence','The claim was substantiated with two independent records.'],
+  ['tacit','understood without being stated','Their tacit agreement was clear from their consistent actions.'],
+  ['tenuous','weak or thinly supported','The connection between the events was tenuous.'],
+  ['tractable','manageable or easy to work on','Breaking the question into pieces made it tractable.'],
+  ['ubiquitous','present nearly everywhere','Smartphones are ubiquitous in many cities.'],
+  ['undermine','weaken the basis for something','The missing observations undermine the conclusion.'],
+  ['vacillate','repeatedly change between options','The board vacillated between two proposals.'],
+  ['viable','capable of working successfully','The smaller design is viable within the budget.'],
+  ['vindicate','show that something or someone was right','The repeat trial vindicated the original method.'],
+  ['wary','cautious about possible danger or difficulty','The buyer was wary of the unusually low estimate.']
+];

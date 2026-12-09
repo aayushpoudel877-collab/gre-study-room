@@ -7,7 +7,8 @@ import { createServer } from 'node:net';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assets=await Promise.all(['curriculum.js','assessment.js'].map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
+const assetNames=['curriculum.js','learning.js','assessment.js'];
+const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
   document:{querySelector:()=>({})},
@@ -41,6 +42,29 @@ const checks = vm.runInContext(script.replace("go('Today');","") + `
 assert.deepEqual(JSON.parse(checks),{
   count:141,uniqueIds:141,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
 });
+
+const courseChecks=JSON.parse(vm.runInContext(`
+  JSON.stringify({
+    lessonCount:courseIndex.length,
+    uniqueIds:new Set(courseIndex.map(entry=>entry.content.id)).size,
+    complete:courseIndex.every(({content})=>content.concepts.length>=3 && content.steps.length>=2 &&
+      [content.title,content.example,content.check,content.answer,content.trap].every(Boolean)),
+    validLinks:courseIndex.every(({content})=>!content.practice || content.practice==='writing' || Boolean(topics[content.practice])),
+    uncoveredSkills:Object.keys(topics).filter(topic=>!courseIndex.some(entry=>entry.content.practice===topic)),
+    wordCount:vocabDeck.length,
+    uniqueWords:new Set(vocabDeck.map(entry=>entry[0])).size,
+    referenceCount:quickReference.length
+  });
+`,sandbox));
+assert.equal(courseChecks.lessonCount,courseChecks.uniqueIds);
+assert.ok(courseChecks.lessonCount>=35);
+assert.equal(courseChecks.wordCount,60);
+assert.equal(courseChecks.uniqueWords,60);
+assert.ok(courseChecks.referenceCount>=13);
+assert.equal(courseChecks.complete,true);
+assert.equal(courseChecks.validLinks,true);
+assert.deepEqual(courseChecks.uncoveredSkills,[]);
+console.log('Course checks passed for '+courseChecks.lessonCount+' lessons, '+courseChecks.wordCount+' vocabulary cards and '+courseChecks.referenceCount+' references.');
 
 assert.equal(vm.runInContext(`
   const ratio=questions.find(q=>q.topic==='ratio');
@@ -127,7 +151,7 @@ async function checkServer(check,{env={},args=[]}={}) {
 await checkServer(async base=>{
   const [home,status,disabled,missing,...scripts] = await Promise.all([
     fetch(base),fetch(base+'/api/status'),fetch(base+'/api/tutor',{method:'POST'}),fetch(base+'/missing'),
-    fetch(base+'/curriculum.js'),fetch(base+'/assessment.js')
+    ...assetNames.map(path=>fetch(base+'/'+path))
   ]);
   assert.equal(home.status,200);
   assert.equal(await home.text(),page);
@@ -189,4 +213,3 @@ await checkServer(async base=>{
 });
 
 console.log('Question bank, adaptive review, assessment routes, HTTP and mocked provider checks passed.');
-

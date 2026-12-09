@@ -5,6 +5,7 @@ import { timingSafeEqual } from 'node:crypto';
 const pages = new Map(await Promise.all([
   ['/index.html','text/html; charset=utf-8'],
   ['/curriculum.js','text/javascript; charset=utf-8'],
+  ['/learning.js','text/javascript; charset=utf-8'],
   ['/assessment.js','text/javascript; charset=utf-8']
 ].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
 const apiKey = process.env.OPENAI_API_KEY?.trim();
