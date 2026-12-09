@@ -183,9 +183,12 @@ const mockPlan=[
 ];
 
 function newAssessment(mode,itemBank,now=Date.now(),form=0){
-  const schedule=mode==='mock'?mockPlan:[{id:'drill',title:'Mixed timed drill',minutes:15}];
-  return {version:1,mode,form,started:now,sections:schedule.map(spec=>({
-    ...spec,items:mode==='drill'?itemBank:assessmentForms[form][spec.id]||[],answers:{},marked:{},pace:{},cursor:0
+  const schedule=mode==='mock'?mockPlan:mode==='advanced'?[
+    {id:'q-advanced',title:'Advanced Quant',minutes:28,bank:advancedQuant},
+    {id:'v-advanced',title:'Advanced Verbal',minutes:18,bank:advancedVerbal}
+  ]:[{id:'drill',title:'Mixed timed drill',minutes:15,bank:itemBank}];
+  return {version:1,mode,form,started:now,sections:schedule.map(({bank,...spec})=>({
+    ...spec,items:bank||assessmentForms[form][spec.id]||[],answers:{},marked:{},pace:{},cursor:0
   })),current:0};
 }
 

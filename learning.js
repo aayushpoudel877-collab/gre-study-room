@@ -359,7 +359,54 @@ const writingCourse=[
 const learnTracks=[
   {id:'quant',title:'Quantitative Reasoning',units:quantCourse},
   {id:'verbal',title:'Verbal Reasoning',units:verbalCourse},
-  {id:'writing',title:'Writing and test strategy',units:writingCourse}
+  {id:'writing',title:'Writing and test strategy',units:writingCourse},
+  {id:'advanced',title:'Advanced methods',units:[{id:'advanced-methods',title:'Multi-step reasoning and difficult distractors',lessons:[
+    courseLesson('advanced-congruences','Combine remainder, counting, and divisibility constraints','integers',[
+      'Translate each condition into a residue class. If moduli are coprime, a solution repeats with period equal to their product. For noncoprime moduli, require compatible residues modulo the greatest common divisor first.',
+      'Solve the earliest intersection, then use its progression to count how many solutions lie in a specified interval. Check whether a bound is inclusive and whether zero is eligible.',
+      'When a requirement constrains prime exponents, count the available exponent choices. To count squares excluding cubes, subtract exponents satisfying both conditions.'
+    ],'How many positive integers at most 120 leave remainder 1 on division by 6 and remainder 3 on division by 8?',[
+      'List numbers of the form 1 + 6k. The first with remainder 3 modulo 8 is 19.',
+      'The least common multiple of 6 and 8 is 24, so the solutions repeat every 24.',
+      'The allowed values are 19, 43, 67, 91, and 115. There are five.'
+    ],'Can an integer leave remainder 2 on division by 6 and remainder 3 on division by 8?','No. The first requires an even integer and the second an odd integer.','Multiplying the moduli overcounts the period when they have a common factor.'),
+    courseLesson('advanced-probability','Conditioning, complements, and counting restrictions','probability',[
+      'Interpret “given” as a filter. Within a filtered set of equally likely outcomes, divide the size of the correct intersection by the size of that set.',
+      'Use one representation consistently. If you count unordered hands in the denominator, count favorable unordered hands in the numerator. If probabilities differ between outcomes, add probabilities instead of counting cases.',
+      'For an adjacency restriction, count complementary blocks or choose locations among gaps. Verify the restriction remains true after any labels are permuted.'
+    ],'Two fair six-sided dice are rolled. Given that their sum is at least 9, what is the probability that at least one die is a 6?',[
+      'Sums 9, 10, 11, and 12 have 4, 3, 2, and 1 ordered outcomes. The denominator is 10.',
+      'With first die 6, the second can be 3, 4, 5, or 6. With second die 6, count three additional outcomes to avoid double-counting (6, 6).',
+      'Seven of ten eligible outcomes contain a 6, so the answer is 7/10.'
+    ],'When counting events conditional on at least one success, do outcomes with no successes stay in the denominator?','No. They lie outside the given event.','Conditional probability is usually different from the unconditional probability of the same event.'),
+    courseLesson('advanced-comparison','Comparison by bounds, symmetry, and counterexamples','comparison',[
+      'A symmetric sum often hides a square or a product. Compare differences and use bounds implied by expressions such as (a−b)² ≥ 0.',
+      'A lower bound is different from a minimum. Check whether equality is attainable and whether equal and strictly greater both occur on the allowed set.',
+      'Handle signs before multiplying an inequality. To invalidate a proposed ordering, test a negative value, a fraction, or an endpoint when permitted.'
+    ],'Positive x and y satisfy x + y = 12. Compare A: xy and B: 36.',[
+      'Since (x−y)² ≥ 0, (x+y)² ≥ 4xy.',
+      'Substitute 12 to get xy ≤ 36.',
+      'Equality holds at (6,6) and fails at (5,7). A can equal B or be smaller, so no single GRE comparison relationship holds.'
+    ],'If x and y must be distinct, how does the comparison change?','B is always greater. Equality requires x = y, which is now excluded.','“Never larger than” does not pick a single GRE comparison option when equality can also occur.'),
+    courseLesson('advanced-evidence','Evaluate rival explanations in extended passages','inference',[
+      'Map the original observation, the proposed explanation, and at least one rival mechanism. Ask what evidence would differ between the mechanisms.',
+      'A stronger comparison leaves the rival factor roughly unchanged while the claimed cause varies. Merely observing another association can leave the same ambiguity.',
+      'In a passage with competing interpretations, decide whether a new sentence challenges the fact observed, the measurement, or what the author infers from it.'
+    ],'A newspaper’s new headlines are followed by longer reading times. At the same time, its audience shifts toward subscribers who already read longer. Which follow-up distinguishes the effects?',[
+      'The outcome is longer reading time. Both headline design and the audience shift could affect it.',
+      'Compare similar readers assigned different headlines in the same period.',
+      'Assignment separates headline design from audience composition more directly than comparing another month of aggregate data.'
+    ],'Would showing that headline length changed at the same time identify the cause?','No. The shift in audience composition would still compete as an explanation.','A detail that corroborates timing can still fail to distinguish causation from selection.'),
+    courseLesson('advanced-lexical','Resolve close Verbal distractors by meaning and force','multiblank',[
+      'Mark the scope of contrasts and concessions first. Decide which clause presents the prevailing view and which clause states the author’s adjustment.',
+      'Distinguish dissent from qualification, ambiguity from vagueness, and apparent certainty from genuine support. Substitute plain phrases before choosing near-synonyms.',
+      'After filling the strongest slot, check the remaining choices against the completed argument. A sentence that merely sounds polished can still claim too much.'
+    ],'“The evidence was far from dispositive, yet it was sufficiently ___ to make outright dismissal ___.” Predict the blanks.',[
+      'Dispositive means settling the issue. The evidence does not reach that standard.',
+      'The contrast gives the evidence some weight, so the first slot needs persuasive or substantial.',
+      'If the evidence has real weight, outright dismissal becomes premature rather than inevitable.'
+    ],'Can evidence be inconclusive and still make an explanation more credible?','Yes. The evidence can shift support without settling the dispute.','Words that describe weak support are not automatically equivalent to words that mean no support.')
+  ]}]}
 ];
 
 const quickReference=[

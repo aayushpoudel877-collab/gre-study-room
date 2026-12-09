@@ -202,9 +202,10 @@ function practiceSignal(q,value,hints,seconds) {
 }
 
 function asFraction(value) {
-  const text=String(value).trim().replace('−','-');
+  if(typeof value!=='string' && typeof value!=='number') return null;
+  const text=String(value).trim().replaceAll('−','-');
   if (text.length>40) return null;
-  if (/^[+-]?\d+\s*\/\s*\d+$/.test(text)) {
+  if (/^[+-]?\d+\s*\/\s*[+-]?\d+$/.test(text)) {
     const [numerator,denominator]=text.split('/').map(part=>BigInt(part.trim()));
     return denominator===0n?null:[numerator,denominator];
   }

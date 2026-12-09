@@ -4,10 +4,12 @@ import vm from 'node:vm';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { createRetriever, evaluateRetrieval, trainTopicModel } from './retrieval.mjs';
+import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','assessment.js'];
+const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -65,6 +67,37 @@ assert.equal(courseChecks.complete,true);
 assert.equal(courseChecks.validLinks,true);
 assert.deepEqual(courseChecks.uncoveredSkills,[]);
 console.log('Course checks passed for '+courseChecks.lessonCount+' lessons, '+courseChecks.wordCount+' vocabulary cards and '+courseChecks.referenceCount+' references.');
+
+const retrieval=createRetriever(trainTopicModel());
+const retrievalScores=evaluateRetrieval(retrieval);
+assert.ok(retrievalScores.hybrid.top3>=14 && retrievalScores.hybrid.mrr>=retrievalScores.bm25.mrr);
+assert.deepEqual(retrieval('zzzzzz qqqqqq'),[]);
+assert.equal(new Set(corpus.map(note=>note.id)).size,corpus.length);
+assert.ok(holdout.every(([q,id])=>!Object.values(labeledQueries).flat().includes(q) && corpus.some(note=>note.id===id)));
+console.log('Retrieval holdout: BM25 '+retrievalScores.bm25.top3+'/'+holdout.length+' vs hybrid '+retrievalScores.hybrid.top3+'/'+holdout.length+' at top 3.');
+
+const hardChecks=JSON.parse(vm.runInContext(`
+  const hardSession=newAssessment('advanced',[],100);
+  const mathCases=new Map(advancedQuant.map(q=>[q.id,q]));
+  const factors=[];
+  for(let a=0;a<=5;a++) for(let b=0;b<=4;b++) for(let c=0;c<=2;c++) factors.push(2**a*3**b*5**c);
+  const coin=Array.from({length:32},(_,i)=>i.toString(2).padStart(5,'0')).filter(value=>value.replaceAll('0','').length>=3);
+  const modular=Array.from({length:64},(_,i)=>i+1).find(n=>2*n%7===3 && n%9===4);
+  JSON.stringify({
+    sizes:hardSession.sections.map(section=>section.items.length),
+    times:hardSession.sections.map(section=>section.minutes),
+    isolated:advancedQuestions.every(q=>q.level===3 && !questions.some(p=>p.id===q.id) && !assessmentForms.some(form=>Object.values(form).flat().some(p=>p.id===q.id))),
+    valid:advancedQuestions.every(q=>Boolean(topics[q.topic]) && gradeQuestion(q,q.type==='numeric'?q.answer:q.key)),
+    divisor:gradeQuestion(mathCases.get('adv-q16'),String(factors.filter(n=>Number.isInteger(Math.sqrt(n)) && !Number.isInteger(Math.cbrt(n))).length)),
+    congruence:gradeQuestion(mathCases.get('adv-q01'),String(modular)),
+    conditional:gradeQuestion(mathCases.get('adv-q02'),coin.filter(value=>!value.includes('00')).length+'/'+coin.length),
+    keys:gradeQuestion(mathCases.get('adv-q12'),[2,3,4]) && !gradeQuestion(mathCases.get('adv-q12'),[2,3]),
+    sign:gradeQuestion({type:'numeric',answer:'-1/2'},' 1 / −2 '),
+    invalidNumeric:!gradeQuestion({type:'numeric',answer:'1'},[1]),
+    incomplete:!answered(advancedVerbal.find(q=>q.type==='blanks'),[0,null])
+  });
+`,sandbox));
+assert.deepEqual(hardChecks,{sizes:[16,12],times:[28,18],isolated:true,valid:true,divisor:true,congruence:true,conditional:true,keys:true,sign:true,invalidNumeric:true,incomplete:true});
 
 assert.equal(vm.runInContext(`
   const ratio=questions.find(q=>q.topic==='ratio');
@@ -158,6 +191,11 @@ await checkServer(async base=>{
   assert.deepEqual(await status.json(),{tutor:false,webSearch:false});
   assert.equal(disabled.status,503);
   assert.equal(missing.status,404);
+  const catalog=await fetch(base+'/research');
+  assert.equal(catalog.status,200);
+  assert.match(await catalog.text(),/POWERPREP.*Link only/);
+  assert.match(await (await fetch(base+'/notes/prob-condition')).text(),/Conditional probability and complements/);
+  assert.equal((await fetch(base+'/notes/not-present')).status,404);
   for (let i=0;i<scripts.length;i++){
     assert.equal(scripts[i].status,200);
     assert.match(scripts[i].headers.get('content-type'),/javascript/);
@@ -177,6 +215,11 @@ const providerStub=`
       if (exercise.text==='Can you check my next step?') {
         assert.equal(exercise.conversation[0].guidance,'One next-step hint');
         return Response.json({choices:[{message:{content:'Check the percentage base again.'}}]});
+      }
+      if (exercise.text==='How do I count conditioned outcomes?') {
+        assert.equal(payload.reasoning_effort,'high');
+        assert.ok(exercise.references.some(note=>note.id==='prob-condition'));
+        return Response.json({choices:[{message:{content:'Restrict your pool before counting. [prob-condition] [missing-note]'}}]});
       }
       if (exercise.text==='Simulate provider failure') return Response.json({}, {status:503});
       return Response.json({choices:[{message:{content:exercise.mode==='essay'?'Revision notes':'One next-step hint'}}]});
@@ -202,6 +245,9 @@ await checkServer(async base=>{
   assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,webSearch:true});
   assert.deepEqual(await (await request('Where do I start?')).json(),{answer:'One next-step hint',sources:[]});
   assert.deepEqual(await (await request('Can you check my next step?',{conversation:[{question:'Where do I start?',guidance:'One next-step hint'}]})).json(),{answer:'Check the percentage base again.',sources:[]});
+  assert.deepEqual(await (await request('How do I count conditioned outcomes?',{topic:'Conditional probability given at least one',prompt:'Draw without replacement.'})).json(),{
+    answer:'Restrict your pool before counting. [prob-condition]',sources:[{title:'Conditional probability and complements',url:'/notes/prob-condition'}]
+  });
   assert.deepEqual(await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json(),{answer:'Revision notes',sources:[]});
   assert.deepEqual(await (await request('Find official practice.',{search:true})).json(),{answer:'Official practice materials',sources:[{url:'https://www.ets.org/gre/',title:'ETS'}]});
   assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,200);

@@ -2,7 +2,7 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** The in-app course includes 36 lessons across Quant, Verbal, Writing, and test strategy, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills across a resumable diagnostic, 141 original questions, prerequisite suggestions, and scheduled review. The app also offers five writing prompts with saved revisions, official practice score tracking, timed mixed drills, and two full-length practice forms with foundation and challenge routes. The mock bank is separate from ordinary practice. A retake of the same form can reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
+**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 141 foundation and intermediate items plus 28 original advanced problems. The app also includes a resumable diagnostic, scheduled review, five writing prompts, timed drills, and two full-length mock forms. The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results report raw practice performance. Live AI calls require provider secrets.
 
 ## Run in your browser
 
@@ -35,6 +35,21 @@ Open **Learn** and choose a course area, search for a topic, or resume the last 
 | Quick reference and vocabulary | 13 concise method and formula summaries and 60 vocabulary cards with original example sentences. |
 
 All course text, examples, and self-checks are included in `learning.js` and work without a model account. The Resources screen links to ETS for official materials and benchmarks.
+
+### Advanced practice and research
+
+- **Learn → Advanced methods** teaches multi-constraint arithmetic, conditional counting, quantitative comparison, competing explanations, and close Verbal distractors. Each lesson has an advanced worked example, a self-check, and a route to practice.
+- **Practice → Advanced Quant / Advanced Verbal** gives 16 multi-step Quant problems and 12 Verbal questions, including two original passages with multi-answer inference questions.
+- **Tests → Start advanced drill** runs 28 minutes of Quant followed by 18 minutes of Verbal and saves the same review data as ordinary drills.
+- **Resources → Advanced sources and teaching notes** catalogs selected ETS, Manhattan Prep, GregMAT, and OpenStax resources. These are links for learners. External test questions, books, and explanations are not downloaded into the corpus or used as training examples. The retrieval corpus contains 16 original teaching notes, with provenance available for every note.
+
+### Retrieval-augmented teaching
+
+The server builds a BM25 index of the original teaching notes. A supervised neural topic classifier with two hidden layers (18 and 12 units) reranks lexical matches. It trains reproducibly on startup from 48 labeled practice-query paraphrases plus the 16 original notes. With no lexical evidence, the retriever returns no notes. Each coaching request receives up to three relevant notes. The server returns clickable citations only for note IDs actually supplied to that request and removes unverified note markers.
+
+The hosted language model performs the tutoring. This project trains the small retrieval model and adds context at inference time. The hosted provider's language-model weights are not fine-tuned. DeepSeek V4 Pro uses high reasoning effort for coaching. Search requests use the separately configured web-search provider.
+
+Run `node train-retrieval.mjs` to reproduce the keyword-only and hybrid comparison on 16 fixed, author-written evaluation queries excluded from classifier training. The current fixture retrieves the expected note in the top three for 15 of 16 queries with BM25 and 16 of 16 with the hybrid. This measures retrieval on a small internal set. It does not establish real-world tutoring accuracy, question difficulty calibration, or GRE score improvements.
 
 ## Exam and curriculum map
 
