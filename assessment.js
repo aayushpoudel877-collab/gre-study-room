@@ -148,13 +148,84 @@ const quantForms=[
 ]].map((sections,form)=>sections.map((groups,section)=>groups.flatMap((group,index)=>
   quantItems(group,section===2).map(q=>({...q,id:'mock-q-'+form+'-'+section+'-'+index+'-'+q.id})))));
 
+// Original Quantitative Comparison items [prompt, key, explanation]: key 0 A, 1 B, 2 equal, 3 cannot be determined.
+// Indexed [form][section]: section 0 is the first section, 1 the easier and 2 the harder second section.
+const mockComparisons=[[
+  [['Quantity A: 3/8 + 1/4. Quantity B: 5/8.',2,'1/4 = 2/8, so Quantity A is 5/8.'],
+   ['n is an integer and 3 < n < 7. Quantity A: n. Quantity B: 5.',3,'n can be 4, 5 or 6, so it can be less than, equal to, or greater than 5.'],
+   ['Quantity A: the number of minutes in 3 days. Quantity B: 4,000.',0,'3 × 24 × 60 = 4,320.'],
+   ['x² = 16. Quantity A: x. Quantity B: 3.',3,'x can be 4 or −4.']],
+  [['Quantity A: 0.3 × 0.3. Quantity B: 0.3 ÷ 3.',1,'0.09 is less than 0.1.'],
+   ['The average of a, b and c is 10, and a = 6. Quantity A: b + c. Quantity B: 24.',2,'The three numbers total 30, so b + c = 24.'],
+   ['Quantity A: 2⁵. Quantity B: 5².',0,'32 is greater than 25.'],
+   ['A rectangle has perimeter 20. Quantity A: the area of the rectangle. Quantity B: 25.',3,'A 5 by 5 square gives 25, while a 1 by 9 rectangle gives 9.'],
+   ['y > 1. Quantity A: y³. Quantity B: y².',0,'For y > 1, multiplying y² by y makes it larger.']],
+  [['x and y are positive and x/y = 3/4. Quantity A: (x + 1)/(y + 1). Quantity B: 3/4.',0,'Adding the same positive amount to the top and bottom of a fraction below 1 moves it closer to 1. Test x = 3, y = 4: 4/5 > 3/4.'],
+   ['In triangle PQR, PQ = 7 and QR = 3. Quantity A: PR. Quantity B: 4.',0,'By the triangle inequality PR + 3 > 7, so PR > 4.'],
+   ['Quantity A: the number of distinct prime factors of 360. Quantity B: 3.',2,'360 = 2³ × 3² × 5 has the prime factors 2, 3 and 5.'],
+   ['0 < x < 1. Quantity A: √x. Quantity B: x².',0,'Between 0 and 1, √x > x > x². Try x = 1/4: 1/2 versus 1/16.'],
+   ['A fair coin is tossed 4 times. Quantity A: the probability of exactly 2 heads. Quantity B: 1/2.',1,'There are 6 favorable sequences among 16, and 6/16 = 3/8.']]
+],[
+  [['Quantity A: 15% of 80. Quantity B: 80% of 15.',2,'Both equal 0.15 × 80 = 0.80 × 15 = 12.'],
+   ['a + b = 10 and a − b = 4. Quantity A: a. Quantity B: 2b.',0,'Adding the equations gives a = 7, so b = 3 and 2b = 6.'],
+   ['x < 0. Quantity A: x³. Quantity B: x².',1,'A negative number cubed is negative, and its square is positive.'],
+   ['Quantity A: the circumference of a circle with radius 3. Quantity B: 18.',0,'6π is about 18.85.']],
+  [['Quantity A: (−2)⁴. Quantity B: −2⁴.',0,'(−2)⁴ = 16, while −2⁴ = −(2⁴) = −16.'],
+   ['A worker earns $12 per hour. Quantity A: the pay in dollars for 7.5 hours. Quantity B: 90.',2,'12 × 7.5 = 90.'],
+   ['x + 2y = 8, x > 0 and y > 0. Quantity A: x. Quantity B: y.',3,'x = 6, y = 1 makes A greater; x = 2, y = 3 makes B greater.'],
+   ['Quantity A: 1 ÷ (1/3 + 1/6). Quantity B: 2.',2,'1/3 + 1/6 = 1/2, and 1 ÷ 1/2 = 2.'],
+   ['The list is 4, 8, 8, 10, 15. Quantity A: its mean. Quantity B: its median.',0,'The mean is 45/5 = 9 and the median is 8.']],
+  [['x ≠ 0. Quantity A: (x² + 1)/x. Quantity B: 2.',3,'x = 1 gives 2, x = 2 gives 2.5, and x = −1 gives −2.'],
+   ['A circle has area 16π. Quantity A: the side length of a square inscribed in the circle. Quantity B: 5.5.',0,'The radius is 4, so the square’s diagonal is 8 and its side is 8/√2 = 4√2, about 5.66.'],
+   ['m and n are consecutive integers. Quantity A: mn. Quantity B: 0.',3,'0 × 1 = 0, but 1 × 2 = 2. The product is never negative, yet it can equal 0.'],
+   ['Quantity A: the number of distinct arrangements of the letters in LEVEL. Quantity B: 30.',2,'5!/(2! × 2!) = 120/4 = 30, dividing out the repeated L and E.'],
+   ['List X is 2, 4, 6, 8, 10 and list Y is 12, 14, 16, 18, 20. Quantity A: the standard deviation of X. Quantity B: the standard deviation of Y.',2,'Y is X shifted up by 10. Shifting every value leaves the spread unchanged.']]
+]];
+
+// Original five-option multiple-choice items [topic, prompt, options, key, explanation], indexed like the comparisons.
+const mockChoices=[[
+  [['percent','A jacket is marked down 30% and now sells for $84. What was the original price?',['$108','$112','$114','$120','$126'],3,'84 is 70% of the original price, and 84 ÷ 0.7 = 120.'],
+   ['algebra','If 3x − 7 = 2x + 5, what is the value of x?',['−12','−2','2','12','17'],3,'Subtract 2x and add 7 to get x = 12.'],
+   ['geometry','Two angles of a triangle measure 48° and 67°. What is the measure of the third angle?',['55°','65°','75°','85°','115°'],1,'180 − 48 − 67 = 65.'],
+   ['ratio','A class of 40 students has boys and girls in the ratio 3:5. How many girls are in the class?',['25','15','24','20','30'],0,'There are 8 equal parts of 5 students each; girls take 5 parts, or 25.']],
+  [['integers','What is the greatest prime factor of 210?',['3','5','7','15','21'],2,'210 = 2 × 3 × 5 × 7.'],
+   ['coordinate','What is the distance between the points (1, 2) and (9, 8)?',['8','10','12','14','16'],1,'The legs are 8 and 6, and √(64 + 36) = 10.'],
+   ['probability','A fair six-sided die is rolled once. What is the probability that the result is a prime number?',['1/6','1/3','2/5','1/2','2/3'],3,'2, 3 and 5 are prime: 3 outcomes of 6.'],
+   ['ratio','A car travels 150 miles in 2.5 hours. At the same rate, how far does it travel in 4 hours?',['200 miles','220 miles','240 miles','250 miles','260 miles'],2,'The rate is 60 miles per hour, and 60 × 4 = 240.'],
+   ['algebra','What is the sum of the solutions of x² − 9x + 20 = 0?',['−9','−1','1','9','20'],3,'The equation factors as (x − 4)(x − 5) = 0, and 4 + 5 = 9.']],
+  [['percent','A population grows 10% in one year and 20% the next. By what percent does it grow over the two years?',['30%','31%','32%','33%','34%'],2,'1.1 × 1.2 = 1.32, an increase of 32%.'],
+   ['ratio','Pipe A fills a tank in 6 hours and pipe B drains it in 9 hours. With both open, how many hours does it take to fill the empty tank?',['9','12','15','18','36'],3,'The net rate is 1/6 − 1/9 = 1/18 tank per hour.'],
+   ['sets','How many three-digit positive integers have only odd digits?',['125','150','243','500','729'],0,'Each of the three digits has 5 odd choices: 5³ = 125.'],
+   ['geometry','A right triangle has legs 9 and 12. What is the radius of the circle that passes through all three vertices?',['6','7.5','9','10.5','15'],1,'The hypotenuse, 15, is a diameter of that circle, so the radius is 7.5.'],
+   ['integers','n is a positive integer and n² is divisible by 72. What is the least possible value of n?',['4','6','8','12','36'],3,'72 = 2³ × 3². n² needs at least 2⁴ × 3², so n needs 2² × 3 = 12.']]
+],[
+  [['data','The average of four numbers is 15. Three of them are 10, 14 and 18. What is the fourth?',['12','15','18','21','24'],2,'The total is 60, and 60 − 42 = 18.'],
+   ['percent','What is 40% of 25% of 600?',['24','60','90','150','240'],1,'25% of 600 is 150, and 40% of 150 is 60.'],
+   ['geometry','A square has a diagonal of length 6√2. What is its area?',['12','18','24','36','72'],3,'The side is 6, so the area is 36.'],
+   ['powers','If 2^(x + 1) = 32, what is x?',['4','5','6','8','16'],0,'32 = 2⁵, so x + 1 = 5.']],
+  [['ratio','A recipe uses 3 cups of flour for every 2 cups of sugar. How many cups of sugar go with 4.5 cups of flour?',['2','2.5','3','3.5','6.75'],2,'4.5 is 1.5 times 3, so use 1.5 × 2 = 3 cups.'],
+   ['integers','What is the sum of the greatest common divisor and the least common multiple of 12 and 18?',['36','42','48','72','222'],1,'The GCD is 6 and the LCM is 36.'],
+   ['coordinate','Where does the line y = −2x + 6 cross the x-axis?',['(−3, 0)','(0, 6)','(3, 0)','(6, 0)','(12, 0)'],2,'Set y = 0: 2x = 6, so x = 3.'],
+   ['probability','Two fair coins are tossed. What is the probability of at least one head?',['1/4','1/3','1/2','2/3','3/4'],4,'Only TT has no head, so the probability is 1 − 1/4.'],
+   ['distribution','What is the range of 14, −3, 9, 22 and 0?',['17','19','22','25','26'],3,'22 − (−3) = 25.']],
+  [['ratio','Ana drives to a town at 40 miles per hour and returns on the same road at 60 miles per hour. What is her average speed for the round trip?',['45','48','50','52','55'],1,'For a 120-mile leg, the trip takes 3 + 2 = 5 hours to cover 240 miles.'],
+   ['algebra','If x + 1/x = 5, what is x² + 1/x²?',['10','21','23','25','27'],2,'Square both sides: x² + 2 + 1/x² = 25.'],
+   ['probability','A committee of 3 is chosen at random from 5 men and 4 women. What is the probability that it has exactly 2 women?',['1/6','5/21','2/7','5/14','10/21'],3,'C(4,2) × C(5,1) = 30 of C(9,3) = 84 committees, and 30/84 = 5/14.'],
+   ['geometry','A cube has surface area 150. What is the length of a diagonal joining opposite corners through the interior?',['5','5√2','5√3','10','15'],2,'Each face has area 25, so the edge is 5 and the space diagonal is 5√3.'],
+   ['sets','What is the sum of all odd integers from 1 to 49, inclusive?',['600','625','650','1,250','1,275'],1,'There are 25 odd numbers, and the sum of the first n odd numbers is n².']]
+]];
+
 function quantSection(section,count,form=0){
   const bank=quantForms[form][section];
-  const selected=section===0
-    ? [...bank.slice(0,10),...bank.slice(12,14)]
-    : [...bank.slice(0,10),bank[12],bank[14],bank[16],bank[18],bank[19]];
-  selected[10]=tableQuestion('mock-q-table-'+form+'-'+section,section===2?2:1,17+section+form*5);
-  return selected.slice(0,count);
+  const level=section===2?2:1;
+  const tag='mock-'+form+'-'+section+'-';
+  const qc=mockComparisons[form][section].map(([prompt,key,explanation],i)=>choice(tag+'qc'+i,'comparison',level,prompt,comparisons,[key],explanation));
+  const mc=mockChoices[form][section].map(([topic,prompt,options,key,explanation],i)=>choice(tag+'mc'+i,topic,level,prompt,options,[key],explanation));
+  const numericItems=bank.filter(q=>q.type==='numeric').slice(0,count-qc.length-mc.length-2);
+  const selectAll=bank.find(q=>q.multiple);
+  const table=tableQuestion('mock-q-table-'+form+'-'+section,level,17+section+form*5);
+  // Real sections open with comparisons, then mix multiple choice, numeric entry and a data item.
+  return [...qc,...mc.slice(0,2),...numericItems.slice(0,1),table,selectAll,...mc.slice(2),...numericItems.slice(1)].slice(0,count);
 }
 const mockBanks={
   q1:quantSection(0,12),
@@ -213,4 +284,64 @@ function finishSection(session,now){
   }
   session.current++;
   if (session.current===session.sections.length) session.finished=end;
+}
+
+// Estimated 130-170 score from both sections of a measure. The harder second section adds 6 points of credit,
+// so the easier route tops out near 163. shortcut: hand-set mapping, not equated to ETS forms; recalibrate against POWERPREP results.
+function scaledEstimate(first,second,route){
+  const points=first+second+(route==='high'?6:0);
+  const score=Math.round(130+40*Math.min(1,points/33));
+  return {score,low:Math.max(130,score-4),high:Math.min(170,score+4)};
+}
+
+// Rough 0-6 Analytical Writing estimate from length, paragraphing and reasoning markers only.
+// It cannot judge the quality of ideas; the AI tutor or a human reader must do that.
+function essayEstimate(text){
+  const words=(String(text).match(/[A-Za-z’']+/g)||[]).length;
+  if (words<50) return words?1:0;
+  const paragraphs=String(text).split(/\n/).filter(part=>part.trim().split(/\s+/).length>=25).length;
+  const sentences=String(text).split(/[.!?]+/).filter(part=>part.trim()).length;
+  const lower=String(text).toLowerCase();
+  const markers=['however','although','for example','for instance','because','therefore','consequently','admittedly','critics','on the other hand','nevertheless','in contrast','thus','unless'].filter(word=>lower.includes(word)).length;
+  let score=1+Math.min(2,words/250)+Math.min(1.5,paragraphs*0.3)+Math.min(1.5,markers*0.25);
+  if (sentences && words/sentences>35) score-=0.5;
+  score=Math.min(score,words<150?2.5:words<300?4:6); // short drafts rarely score above these on the real rubric
+  return Math.max(1,Math.min(6,Math.round(score*2)/2));
+}
+
+// Four-function calculator with parentheses and order of operations, like the on-screen GRE calculator.
+function calcEvaluate(expression){
+  const text=String(expression).replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  const tokens=text.match(/\d+\.?\d*|\.\d+|[-+*/()]/g)||[];
+  if (!text || tokens.join('')!==text) return NaN;
+  let i=0;
+  const factor=()=>{
+    const token=tokens[i++];
+    if (token==='-') return -factor();
+    if (token==='('){
+      const value=sum();
+      return tokens[i++]===')'?value:NaN;
+    }
+    return token!==undefined && /[\d.]/.test(token[0])?Number(token):NaN;
+  };
+  const product=()=>{
+    let value=factor();
+    while (tokens[i]==='*' || tokens[i]==='/'){
+      const operation=tokens[i++];
+      const right=factor();
+      value=operation==='*'?value*right:value/right;
+    }
+    return value;
+  };
+  const sum=()=>{
+    let value=product();
+    while (tokens[i]==='+' || tokens[i]==='-'){
+      const operation=tokens[i++];
+      const right=product();
+      value=operation==='+'?value+right:value-right;
+    }
+    return value;
+  };
+  const value=sum();
+  return i===tokens.length && Number.isFinite(value)?Number(value.toPrecision(12)):NaN;
 }

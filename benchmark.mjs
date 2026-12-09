@@ -50,7 +50,7 @@ if (process.env.GRE_TUTOR_ACCESS_TOKEN) {
 const capabilities=await fetch(new URL('/api/status',base),{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
 if (!capabilities.ok) throw new Error('Could not access the tutor server.');
 const status=await capabilities.json();
-if (!status.tutor) throw new Error('Configure a model provider on the tutor server before running the benchmark.');
+if (!status.ai) throw new Error('The tutor server has GRE_AI=off. Turn the free AI provider on before running the benchmark.');
 
 const records=[];
 for(const {id,payload,review} of cases){

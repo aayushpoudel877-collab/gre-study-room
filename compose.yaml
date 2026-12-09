@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Free AI only. Leave empty for Pollinations; set GRE_AI=off for notes-only answers.
+      GRE_AI: ${GRE_AI:-}
+      GRE_AI_ENDPOINT: ${GRE_AI_ENDPOINT:-}
+      GRE_AI_MODEL: ${GRE_AI_MODEL:-}
+      GRE_AI_API_KEY: ${GRE_AI_API_KEY:-}
+      GRE_TUTOR_ACCESS_TOKEN: ${GRE_TUTOR_ACCESS_TOKEN:-}
