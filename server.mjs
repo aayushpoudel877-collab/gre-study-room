@@ -2,7 +2,11 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { timingSafeEqual } from 'node:crypto';
 
-const html = await readFile(new URL('./index.html', import.meta.url));
+const pages = new Map(await Promise.all([
+  ['/index.html','text/html; charset=utf-8'],
+  ['/curriculum.js','text/javascript; charset=utf-8'],
+  ['/assessment.js','text/javascript; charset=utf-8']
+].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
 const apiKey = process.env.OPENAI_API_KEY?.trim();
 const deepSeekKey = process.env.DEEPSEEK_API_KEY?.trim();
 const model = process.env.GRE_TUTOR_MODEL || 'gpt-6.2-astra';
@@ -128,9 +132,10 @@ createServer(async (req,res)=>{
     return;
   }
   if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:enabled,webSearch:Boolean(enabled && apiKey)});
-  if (req.method==='GET' && (path==='/' || path==='/index.html')) {
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
-    res.end(html);
+  const page = pages.get(path==='/'?'/index.html':path);
+  if (req.method==='GET' && page) {
+    res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+    res.end(page.body);
     return;
   }
   if (req.method!=='POST' || path!=='/api/tutor') return json(res,404,{error:'Page not found.'});

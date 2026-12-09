@@ -6,9 +6,12 @@
 <style>
 :root{font:16px/1.6 system-ui,sans-serif;color:#182c25;background:#f5f5ef;--green:#183e32;--muted:#51665a;--line:#ccd8cc}
 *{box-sizing:border-box}body{margin:0}header{background:#fdfdf8;border-bottom:1px solid var(--line)}.bar,main{max-width:1080px;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:750;letter-spacing:-.03em;font-size:1.25rem}nav{display:flex;gap:.3rem;flex-wrap:wrap}button{font:inherit;cursor:pointer;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem}button[aria-current="page"]{background:#e5eee3}button.primary{color:white;background:var(--green);border-color:var(--green)}button:disabled{cursor:default;opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a55714;outline-offset:2px}.hero{margin:1.3rem 0;background:var(--green);color:#fffdf1;padding:clamp(1.4rem,5vw,3rem);border-radius:1rem}.hero p{color:#e0ebe0}.hero .primary{background:#f4e0aa;color:#243629;border-color:#f4e0aa}.hero h1{max-width:18ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.card,article{background:#fdfdf8;border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem;overflow-wrap:anywhere}article{max-width:760px}h1,h2,h3{line-height:1.15;margin:.35em 0;font-family:Georgia,serif}h1{font-size:clamp(2rem,5.5vw,3.8rem);letter-spacing:-.05em}h2{font-size:1.55rem}p{max-width:67ch}.muted,small{color:var(--muted)}.label{font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.choice{display:flex;align-items:baseline;gap:.6rem;padding:.6rem;border-bottom:1px solid var(--line);cursor:pointer}.choice:has(input:checked){background:#e6efe4}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.55rem}textarea,select{display:block;width:100%;border:1px solid #879b8c;border-radius:.4rem;background:white;color:inherit;font:inherit;padding:.65rem;margin:.45rem 0 1rem}textarea{min-height:10rem;resize:vertical}.feedback{padding:.8rem 1rem;background:#e8efe3;border-radius:.5rem;margin-top:1rem}.feedback:empty{display:none}.feedback p:first-child{margin-top:0}.feedback p:last-child{margin-bottom:0}.answer{white-space:pre-wrap}.timer{font-variant-numeric:tabular-nums;font-weight:700}a{color:#145742}.topic{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}blockquote{margin:1rem 0;border-left:3px solid #829789;padding-left:1rem}footer{padding:1.4rem 0;color:var(--muted)}
+.question-map{display:flex;gap:.35rem;flex-wrap:wrap;margin:1rem 0}.question-map button{min-width:2.7rem;padding:.35rem .5rem}.question-map button.answered{background:#e5eee3}.question-map button[aria-current]{outline:2px solid var(--green);outline-offset:1px}.review-list>details{border-top:1px solid var(--line);padding:.5rem 0}.goal-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.65rem}.goal-form label{display:flex;flex-direction:column;gap:.25rem}.goal-form input,input[type=text]{max-width:100%;font:inherit;padding:.45rem;border:1px solid #879b8c;border-radius:.4rem}.test-summary{display:flex;flex-wrap:wrap;gap:.55rem 1rem}.test-summary p{margin:.5rem 0}.card details>summary,article details>summary{cursor:pointer}.test-question{margin-top:1.2rem}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav></div></header>
 <main id="main" tabindex="-1"></main>
+<script src="./curriculum.js"></script>
+<script src="./assessment.js"></script>
 <script>
 'use strict';
 const sources = [
@@ -18,6 +21,7 @@ const sources = [
   ['ETS Analytical Writing score descriptions','https://www.ets.org/gre/test-takers/general-test/prepare/content/analytical-writing/scoring.html']
 ];
 const topics = {
+  ...additionalTopics,
   percent: {name:'Fractions and percentages',area:'Quant',rule:'Treat a percent as a fraction of the starting amount.',example:'To find 15% of 80, combine 10% (8) and 5% (4). The result is 12.',nepali:'सुरुको रकमलाई आधार मान्नुहोस्। १५% भनेको १०% र ५% जोड्नु हो।'},
   algebra: {name:'Equations and inequalities',area:'Quant',rule:'Keep an equation balanced by applying the same operation to both sides.',example:'For 3x − 4 = 11, add 4 on both sides, then divide both sides by 3. So x = 5.',nepali:'समीकरणको दुवै पक्षमा एउटै काम गर्दा बराबरी कायम रहन्छ।'},
   data: {name:'Averages and data',area:'Quant',rule:'The mean is the total divided by the count. Multiply the mean by the count to recover the total.',example:'Four numbers with a mean of 9 total 36. If three total 29, the missing number is 7.',nepali:'औसतलाई संख्याको गन्तीले गुणा गर्दा जम्मा योग आउँछ।'},
@@ -26,7 +30,7 @@ const topics = {
   equivalence: {name:'Sentence equivalence',area:'Verbal',rule:'Pick two choices that each fit the clues and produce sentences with similar meanings.',example:'A report that covers every relevant detail may be described as “thorough” or “comprehensive.”',nepali:'दुवै शब्दले वाक्यमा मिल्दोजुल्दो अर्थ दिनुपर्छ।'},
   reading: {name:'Reading comprehension',area:'Verbal',rule:'Tie your answer to a specific claim in the passage and check how strong that claim is.',example:'“Some participants improved” supports improvement for part of the group. It gives no basis for saying everyone improved.',nepali:'उत्तर छान्दा त्यसलाई समर्थन गर्ने वाक्य पाठमै खोज्नुहोस्।'}
 };
-const questions = [
+const questions = [...[
   ['p1','percent',1,'What is 25% of 72?',['12','18','24','36'],[1],'25% is one quarter. Divide 72 by 4 to get 18.'],
   ['p2','percent',2,'A jacket costs Rs. 800. Its price drops by 20%, then rises by 25%. What is its final price?',['Rs. 760','Rs. 780','Rs. 800','Rs. 840'],[2],'The reduction leaves 640. The increase uses 640 as its base. A quarter of 640 is 160, so the final price is 800.'],
   ['a1','algebra',1,'If 4x + 7 = 23, what is x?',['3','4','5','6'],[1],'Subtract 7, giving 4x = 16. Divide by 4 to get x = 4.'],
@@ -48,8 +52,7 @@ const questions = [
   ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
-].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation}));
-const prompt = 'Schools should give students more freedom to choose what they study. Discuss the extent to which you agree or disagree. Support your position with reasons and examples and address a situation in which the claim might be less persuasive.';
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal];
 const storageKey = 'gre-study-room-v1';
 function load(){
   try {
@@ -66,7 +69,7 @@ function save(){
 }
 const main = document.querySelector('main');
 const nav = document.querySelector('nav');
-const views = ['Today','Practice','Writing','Progress','Resources'];
+const views = ['Today','Practice','Writing','Tests','Progress','Resources'];
 let view = 'Today';
 let timer;
 let visit = 0;
@@ -102,24 +105,102 @@ function levelFor(topic){
   const other = attempts.find(attempt=>attempt.id!==latest.id);
   return latest?.correct && !latest.hinted && other?.correct && !other.hinted ? 2 : 1;
 }
-function priority(topic){
-  const last = recent(topic).at(-1);
-  if (!last) return 2;
-  if (!last.correct || last.hinted) return 0;
-  return Date.now()-last.when>=86400000 ? 1 : 3;
+function reviewInfo(topic,now=Date.now()){
+  const attempts=learner.attempts.filter(entry=>entry.topic===topic);
+  const last=attempts.at(-1);
+  if (!last) return {rank:2,label:'Ready to start'};
+  if (!last.correct || last.hinted) return {rank:0,label:'Review the last attempt'};
+  const independent=new Set();
+  for (const entry of attempts.slice(-12).reverse()){
+    if (!entry.correct || entry.hinted) break;
+    if (!entry.seenBefore) independent.add(entry.id);
+  }
+  const days=[1,1,3,7,14][Math.min(4,independent.size)];
+  const due=last.when+days*86400000;
+  const retained=independent.size>=3 && attempts.some(entry=>!entry.seenBefore && entry.correct && !entry.hinted && last.when-entry.when>=86400000);
+  return {rank:due<=now?1:3,label:retained?'Retained':independent.size>=2?'Building fluency':'Practiced',due};
 }
-function recommended(){return Object.keys(topics).sort((a,b)=>priority(a)-priority(b))[0]}
+function priority(topic){
+  return reviewInfo(topic).rank;
+}
+function recommended(){
+  return Object.keys(topics).sort((a,b)=>priority(a)-priority(b) || (reviewInfo(a).due||0)-(reviewInfo(b).due||0))[0];
+}
 function pick(topic){
   const level = levelFor(topic);
-  const last = recent(topic).at(-1);
+  const attempts=learner.attempts.filter(entry=>entry.topic===topic);
+  const tried=new Map(attempts.map(entry=>[entry.id,entry.when]));
   const pool = questions.filter(q=>q.topic===topic);
-  return pool.find(q=>q.level===level && q.id!==last?.id) || pool.find(q=>q.level===level);
+  const atLevel=pool.filter(q=>q.level===level);
+  return atLevel.find(q=>!tried.has(q.id)) || atLevel.slice().sort((a,b)=>tried.get(a.id)-tried.get(b.id))[0] || pool[0];
 }
 function attempt(q,selected,hinted,started,mode){
-  const correct = selected.length===q.key.length && q.key.every(index=>selected.includes(index));
-  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,seconds:Math.max(0,Math.round((Date.now()-started)/1000)),when:Date.now()};
+  const correct=gradeQuestion(q,selected);
+  const seenBefore=learner.attempts.some(entry=>entry.id===q.id);
+  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,seenBefore,seconds:Math.max(0,Math.round((Date.now()-started)/1000)),when:Date.now()};
   learner.attempts.push(result);
   return result;
+}
+function responseLabel(q,response){
+  if (q.type==='numeric') return response || 'Blank';
+  if (q.type==='blanks') return response?.map((answer,i)=>q.blanks[i][answer] || 'Blank').join(' / ') || 'Blank';
+  return response?.map(answer=>q.options[answer]).join(' / ') || 'Blank';
+}
+function questionFields(q,value,onUpdate){
+  const fields=element('fieldset');
+  fields.append(element('legend',q.prompt));
+  if (q.passage) fields.append(element('blockquote',q.passage));
+  if (q.type==='numeric'){
+    const input=element('input');
+    input.type='text';
+    input.maxLength=40;
+    input.value=value||'';
+    const label=element('label','Enter a number, decimal, or fraction ');
+    label.append(input);
+    fields.append(label);
+    input.addEventListener('input',()=>onUpdate(input.value.trim()));
+    return fields;
+  }
+  if (q.type==='blanks'){
+    q.blanks.forEach((options,index)=>{
+      const label=element('label','Blank '+(index+1));
+      const select=element('select');
+      const placeholder=element('option','Choose a word');
+      placeholder.value='';
+      select.append(placeholder);
+      options.forEach((option,i)=>{
+        const item=element('option',option);
+        item.value=i;
+        select.append(item);
+      });
+      select.value=value?.[index]>=0?String(value[index]):'';
+      select.addEventListener('change',()=>{
+        value ||= Array(q.blanks.length).fill(-1);
+        value[index]=select.value===''?-1:Number(select.value);
+        onUpdate(value.slice());
+      });
+      label.append(select);
+      fields.append(label);
+    });
+    return fields;
+  }
+  q.options.forEach((option,index)=>{
+    const label=element('label','','choice');
+    const input=element('input');
+    input.type=q.multiple || q.key.length>1?'checkbox':'radio';
+    input.name='choice';
+    input.value=index;
+    input.checked=Boolean(value?.includes(index));
+    label.append(input,element('span',option));
+    fields.append(label);
+    input.addEventListener('change',()=>onUpdate(Array.from(fields.querySelectorAll('input:checked'),item=>Number(item.value))));
+  });
+  return fields;
+}
+function answered(q,response){
+  if (q.type==='numeric') return Boolean(response?.trim());
+  if (q.type==='blanks') return Array.isArray(response) && response.length===q.blanks.length && response.every(answer=>answer>=0);
+  return Boolean(response?.length);
 }
 function lesson(topic){
   go('Practice',()=>{
@@ -142,17 +223,8 @@ function showQuestion(topic,diagnostic=false){
     const card=element('article');
     card.append(element('p',diagnostic ? 'Diagnostic · '+(session.answers.length+1)+' of '+session.ids.length : topics[q.topic].area+' · '+(q.level===1?'Foundation':'Challenge'),'label'),element('h1',topics[q.topic].name));
     const form=element('form');
-    const choices=element('fieldset');
-    choices.append(element('legend',q.prompt));
-    q.options.forEach((option,index)=>{
-      const label=element('label','','choice');
-      const input=element('input');
-      input.type=q.key.length>1?'checkbox':'radio';
-      input.name='choice';
-      input.value=index;
-      label.append(input,element('span',option));
-      choices.append(label);
-    });
+    let selected;
+    const choices=questionFields(q,null,value=>{selected=value});
     const actions=element('div','','actions');
     const submit=element('button',diagnostic?'Save and continue':'Check answer','primary');
     const feedback=element('div','','feedback');
@@ -166,9 +238,8 @@ function showQuestion(topic,diagnostic=false){
     form.addEventListener('submit',event=>{
       event.preventDefault();
       if (choices.disabled) return;
-      const selected=Array.from(new FormData(form).getAll('choice'),Number);
-      if (selected.length!==q.key.length){
-        feedback.textContent=q.key.length===1?'Choose an answer.':'Choose exactly two answers.';
+      if (!answered(q,selected) || (q.type==='numeric' && !asFraction(selected)) || (q.topic==='equivalence' && selected.length!==2)){
+        feedback.textContent=q.type==='numeric'?'Enter a valid number, decimal, or fraction.':q.topic==='equivalence'?'Choose exactly two answers.':'Complete your answer.';
         return;
       }
       const result=attempt(q,selected,hinted,started,diagnostic?'diagnostic':'practice');
@@ -181,18 +252,18 @@ function showQuestion(topic,diagnostic=false){
         return;
       }
       save();
-      actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
-      feedback.replaceChildren(element('p',result.correct?'Correct.':'Correct answer: '+q.key.map(i=>q.options[i]).join(' / ')),element('p',q.explanation));
+      actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Try another',()=>showQuestion(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
+      feedback.replaceChildren(element('p',result.correct?'Correct.':'Correct answer: '+responseLabel(q,q.type==='numeric'?q.answer:q.key)),element('p',q.explanation));
       if (!storageAvailable) feedback.append(element('p','Progress is available until you close this tab.'));
     });
     card.append(form);
-    if (!diagnostic) tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:q.prompt,options:q.options});
+    if (!diagnostic) tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:[q.passage,q.prompt].filter(Boolean).join('\n\n'),options:q.options});
     main.append(card);
   });
 }
 function startDiagnostic(){
   if (!learner.diagnostic){
-    learner.diagnostic={ids:Object.keys(topics).map(topic=>questions.find(q=>q.topic===topic).id),answers:[]};
+    learner.diagnostic={ids:Object.keys(topics).map(topic=>questions.find(q=>q.topic===topic && q.level===1).id),answers:[]};
     save();
   }
   if (learner.diagnostic.answers.length===learner.diagnostic.ids.length) diagnosticResults();
@@ -206,7 +277,7 @@ function diagnosticResults(){
     results.forEach(r=>{
       const q=questions.find(item=>item.id===r.id);
       const details=element('details');
-      details.append(element('summary',topics[r.topic].name+' · '+(r.correct?'Correct':'Review')),element('p',q.prompt),element('p','Your answer: '+r.selected.map(i=>q.options[i]).join(' / ')),element('p',q.explanation));
+      details.append(element('summary',topics[r.topic].name+' · '+(r.correct?'Correct':'Review')),element('p',q.prompt),element('p','Your answer: '+responseLabel(q,r.selected)),element('p',q.explanation));
       card.append(details);
     });
     const actions=element('div','','actions');
@@ -283,46 +354,300 @@ function tutorPanel(card,context,readEssay){
 function writing(){
   const card=element('article');
   const clock=element('p','','timer');
+  const picker=element('select');
+  picker.id='essay-prompt';
+  learner.essays ||= {};
+  learner.essays.schools ||= {draft:learner.essay||'',deadline:learner.writingDeadline||null};
+  const active=essayPrompts.slice(0,5).find(item=>item.id===learner.essayPrompt) || essayPrompts[0];
+  for (const item of essayPrompts.slice(0,5)){
+    const option=element('option',item.text.split('. ')[0]);
+    option.value=item.id;
+    option.selected=item.id===active.id;
+    picker.append(option);
+  }
+  picker.addEventListener('change',()=>{
+    learner.essayPrompt=picker.value;
+    save();
+    go('Writing');
+  });
+  const promptLabel=element('label','Practice prompt');
+  promptLabel.htmlFor=picker.id;
+  const entry=learner.essays[active.id] ||= {draft:'',deadline:null};
   const draft=element('textarea');
   draft.id='draft';
   draft.maxLength=11000;
-  draft.value=learner.essay;
-  draft.addEventListener('input',()=>{learner.essay=draft.value;save()});
+  draft.value=entry.draft;
+  draft.addEventListener('input',()=>{entry.draft=draft.value;save()});
   const label=element('label','Your draft');
   label.htmlFor=draft.id;
   const start=button('Start 30-minute timer',()=>{
-    learner.writingDeadline=Date.now()+30*60*1000;
+    entry.deadline=Date.now()+30*60*1000;
     save();
     tick();
   },true);
   function tick(){
-    const seconds=Math.max(0,Math.ceil(((learner.writingDeadline || 0)-Date.now())/1000));
+    const seconds=Math.max(0,Math.ceil(((entry.deadline || 0)-Date.now())/1000));
     start.disabled=seconds>0;
     clock.textContent=seconds>0
       ? Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining'
-      : learner.writingDeadline ? 'Time is up. Review your draft below.' : 'Untimed practice';
+      : entry.deadline ? 'Time is up. Review your draft below.' : 'Untimed practice';
   }
   tick();
   timer=setInterval(tick,500);
   const review=element('details');
   review.append(element('summary','Review your draft'),element('p','Underline your position. Check that each body paragraph has a specific example and explains how it supports your reasoning. Identify the strongest exception, then revise one paragraph before writing a new essay.'));
-  card.append(element('h1','Analyze an Issue'),element('blockquote',prompt),clock,start,element('p','Your browser saves the draft as you write. The timer leaves editing available for revision.','muted'),label,draft,review);
-  tutorPanel(card,{mode:'essay',prompt},()=>draft.value);
+  card.append(element('h1','Analyze an Issue'),promptLabel,picker,element('blockquote',active.text),clock,start,element('p','Your browser saves a draft for each prompt. The timer leaves editing available for revision.','muted'),label,draft,review);
+  tutorPanel(card,{mode:'essay',prompt:active.text},()=>draft.value);
   main.append(card);
+}
+function drillBank(){
+  const skills=Object.keys(topics).sort((a,b)=>priority(a)-priority(b));
+  return ['Quant','Verbal'].flatMap(area=>skills.filter(skill=>topics[skill].area===area).slice(0,5).map(pick));
+}
+function tests(){
+  const card=element('article');
+  card.append(element('h1','Timed tests'));
+  if (learner.assessment && !learner.assessment.finished){
+    card.append(element('p',learner.assessment.mode==='mock'?'You have a mock in progress.':'You have a drill in progress.'),
+      button('Resume test',openAssessment,true));
+  } else {
+    card.append(element('p','Build pacing with a 15-minute mixed drill, or take a 1 hour 58 minute full-length practice test. The clock runs even if you leave the page.'));
+    const actions=element('div','','actions');
+    for (const [mode,title] of [['drill','Start mixed drill'],['mock','Start full-length mock']]){
+      actions.append(button(title,()=>{
+        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():[]);
+        const mockCount=(learner.testHistory||[]).filter(record=>record.mode==='mock').length;
+        learner.assessment.essayPrompt=essayPrompts[5+Math.min(1,mockCount)].text;
+        save();
+        openAssessment();
+      },mode==='mock'));
+    }
+    card.append(actions);
+  }
+  if (learner.lastAssessment){
+    const last=learner.lastAssessment;
+    card.append(element('h2','Latest result'),element('p',last.mode==='mock'?'Full-length practice test':'Mixed timed drill'),button('Review results',()=>assessmentResults(last)));
+  }
+  if (learner.testHistory?.length){
+    const previous=element('details');
+    previous.append(element('summary','Recent test history'));
+    for(const record of learner.testHistory.slice().reverse()){
+      previous.append(element('p',new Date(record.finished).toLocaleDateString()+' · '+(record.mode==='mock'?'Mock':'Drill')+' · '+record.correct+'/'+record.count+' correct'));
+    }
+    card.append(previous);
+  }
+  main.append(card);
+}
+function capturePace(section,now=Date.now()){
+  if (!section.items.length || !section.cursorSince) return;
+  const id=section.items[section.cursor].id;
+  const end=Math.min(now,section.deadline);
+  section.pace[id]=(section.pace[id]||0)+Math.max(0,end-section.cursorSince);
+  section.cursorSince=end;
+}
+function recordCompleted(session){
+  const all=session.sections.flatMap(section=>section.items.map(q=>[q,section]));
+  const correct=all.filter(([q,section])=>gradeQuestion(q,section.answers[q.id])).length;
+  learner.testHistory=[...(learner.testHistory||[]),{mode:session.mode,finished:session.finished,count:all.length,correct}].slice(-8);
+  if (session.mode==='drill'){
+    for (const [q,section] of all){
+      if (!answered(q,section.answers[q.id])) continue;
+      attempt(q,section.answers[q.id],false,Date.now()-(section.pace[q.id]||0),'timed drill');
+    }
+  }
+  learner.lastAssessment=session;
+}
+function completeSection(session){
+  capturePace(session.sections[session.current]);
+  finishSection(session,Date.now());
+  if (session.finished) recordCompleted(session);
+  save();
+  openAssessment();
+}
+function calculator(){
+  const tool=element('details');
+  const left=element('input');
+  const right=element('input');
+  const operations=element('select');
+  const output=element('p','','feedback');
+  tool.append(element('summary','Calculator'));
+  output.setAttribute('aria-live','polite');
+  for (const [value,label] of [['add','Add'],['subtract','Subtract'],['multiply','Multiply'],['divide','Divide'],['sqrt','Square root of first value']]){
+    const opt=element('option',label);
+    opt.value=value;
+    operations.append(opt);
+  }
+  left.type=right.type='number';
+  left.step=right.step='any';
+  for(const [label,input] of [['First value',left],['Operation',operations],['Second value',right]]){
+    const wrapper=element('label',label+' ');
+    wrapper.append(input);
+    tool.append(wrapper);
+  }
+  tool.append(button('Calculate',()=>{
+    const a=left.valueAsNumber;
+    const b=right.valueAsNumber;
+    const operation=operations.value;
+    const results={add:a+b,subtract:a-b,multiply:a*b,divide:a/b,sqrt:Math.sqrt(a)};
+    const result=results[operation];
+    output.textContent=Number.isFinite(result)?String(Number(result.toPrecision(12))):'Enter valid values for this calculation.';
+  }),output);
+  return tool;
+}
+function openAssessment(){
+  const session=learner.assessment;
+  if (session.finished) return assessmentResults(session);
+  const section=session.sections[session.current];
+  if (section.deadline && section.deadline<=Date.now()) return completeSection(session);
+  go('Tests',()=>{
+    const card=element('article');
+    const title=element('h1',section.title);
+    card.append(title);
+    if (!section.deadline){
+      card.append(element('p',section.items.length+' questions · '+section.minutes+' minutes'));
+      if (section.id==='essay') card.lastChild.textContent='One essay · 30 minutes';
+      if (session.current) card.append(element('p','The previous section has been submitted. Start when you are ready for the next section.'));
+      card.append(button('Begin section',()=>{
+        startSection(session,Date.now());
+        section.cursorSince=Date.now();
+        save();
+        openAssessment();
+      },true));
+      main.append(card);
+      return;
+    }
+    const clock=element('p','','timer');
+    const finish=button('Submit section',()=>{
+      if (window.confirm('Submit this section? Your answers will be locked.')) completeSection(session);
+    });
+    const tick=()=>{
+      const seconds=Math.max(0,Math.ceil((section.deadline-Date.now())/1000));
+      clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining';
+      if (seconds===0) completeSection(session);
+    };
+    card.append(clock);
+    const beyondDeadline=()=>{
+      if (Date.now()<section.deadline) return false;
+      completeSection(session);
+      return true;
+    };
+    if (section.id==='essay'){
+      const draft=element('textarea');
+      draft.id='test-essay';
+      draft.maxLength=11000;
+      draft.value=section.essay||'';
+      draft.addEventListener('input',()=>{
+        if (beyondDeadline()) return;
+        section.essay=draft.value;
+        save();
+      });
+      const label=element('label','Your essay');
+      label.htmlFor=draft.id;
+      card.append(element('blockquote',session.essayPrompt),label,draft);
+    } else {
+      const map=element('div','','question-map');
+      map.setAttribute('aria-label','Questions');
+      const exercise=element('div','','test-question');
+      const drawQuestion=()=>{
+        const q=section.items[section.cursor];
+        const drawMap=()=>{
+          map.replaceChildren(...section.items.map((question,index)=>{
+            const complete=answered(question,section.answers[question.id]);
+            const marked=section.marked[question.id];
+            const node=button(String(index+1)+(marked?' ★':''),()=>{
+              if (beyondDeadline()) return;
+              capturePace(section);
+              section.cursor=index;
+              save();
+              drawQuestion();
+              exercise.focus();
+            });
+            node.classList.toggle('answered',complete);
+            if (index===section.cursor) node.setAttribute('aria-current','step');
+            node.setAttribute('aria-label','Question '+(index+1)+(complete?', answered':', blank')+(marked?', marked':''));
+            return node;
+          }));
+        };
+        const mark=button(section.marked[q.id]?'Remove mark':'Mark for review',()=>{
+          if (beyondDeadline()) return;
+          section.marked[q.id]=!section.marked[q.id];
+          mark.textContent=section.marked[q.id]?'Remove mark':'Mark for review';
+          save();
+          drawMap();
+        });
+        exercise.tabIndex=-1;
+        const fields=questionFields(q,section.answers[q.id],value=>{
+          if (beyondDeadline()) return;
+          section.answers[q.id]=value;
+          save();
+          drawMap();
+        });
+        exercise.replaceChildren(element('p','Question '+(section.cursor+1)+' of '+section.items.length),fields,mark);
+        drawMap();
+      };
+      card.append(map,exercise);
+      if (section.id.startsWith('q')) card.append(calculator());
+      drawQuestion();
+    }
+    const actions=element('div','','actions');
+    actions.append(finish);
+    card.append(actions);
+    main.append(card);
+    timer=setInterval(tick,250);
+    tick();
+  });
+}
+function assessmentResults(session){
+  go('Tests',()=>{
+    const card=element('article');
+    card.append(element('h1','Test review'),element('p','Review the original questions, your responses, and the answer explanations. These are raw practice results.'));
+    for (const section of session.sections){
+      card.append(element('h2',section.title));
+      if (section.id==='essay'){
+        card.append(element('blockquote',session.essayPrompt),element('p',section.essay||'No draft submitted.','answer'));
+        if (section.essay) tutorPanel(card,{mode:'essay',prompt:session.essayPrompt},()=>section.essay);
+        continue;
+      }
+      const correct=section.items.filter(q=>gradeQuestion(q,section.answers[q.id])).length;
+      const blank=section.items.filter(q=>!answered(q,section.answers[q.id])).length;
+      const seconds=Math.max(0,Math.round((section.finished-section.started)/1000));
+      const route=section.route?' · '+(section.route==='high'?'Challenge route':'Foundation route'):'';
+      card.append(element('p',correct+'/'+section.items.length+' correct · '+blank+' blank · '+Math.floor(seconds/60)+'m '+seconds%60+'s'+route));
+      const review=element('div','','review-list');
+      section.items.forEach((q,index)=>{
+        const row=element('details');
+        const value=section.answers[q.id];
+        const label=!answered(q,value)?'Blank':gradeQuestion(q,value)?'Correct':'Review';
+        row.append(element('summary',(index+1)+'. '+topics[q.topic].name+' · '+label+(section.marked[q.id]?' · Marked':'')));
+        if (q.passage) row.append(element('blockquote',q.passage));
+        row.append(element('p',q.prompt),element('p','Your answer: '+responseLabel(q,value)),
+          element('p','Answer: '+responseLabel(q,q.type==='numeric'?q.answer:q.key)),element('p',q.explanation),
+          element('p',Math.round((section.pace[q.id]||0)/1000)+' seconds on this question','muted'));
+        review.append(row);
+      });
+      card.append(review);
+    }
+    main.append(card);
+  });
 }
 function today(){
   const hero=element('section','','hero');
   const topic=recommended();
   hero.append(element('h1','Your GRE study room'),element('p','Find your starting point, work through one skill at a time, and return to the mistakes that need another look.'));
+  if (learner.goals?.minutes){
+    const minutes=Number(learner.goals.minutes);
+    const review=Math.max(1,Math.round(minutes/3));
+    hero.append(element('p','Today’s '+minutes+'-minute plan · '+review+' minutes of review, then '+(minutes-review)+' minutes on '+topics[topic].name.toLowerCase()+'.'));
+  }
   const actions=element('div','','actions');
   const session=learner.diagnostic;
-  if (!session || session.answers.length<session.ids.length) actions.append(button(session?'Resume diagnostic':'Start 7-question diagnostic',startDiagnostic,true));
+  if (!session || session.answers.length<session.ids.length) actions.append(button(session?'Resume diagnostic':'Start skill diagnostic',startDiagnostic,true));
   else actions.append(button('Continue with '+topics[topic].name,()=>lesson(topic),true));
   hero.append(actions);
   const grid=element('div','','grid');
   for (const [title,description,action] of [
     ['Practice a skill','Choose an explanation, a worked example, and a short practice question.',()=>go('Practice')],
-    ['Work on your essay','Outline, draft, and revise an original Analyze an Issue exercise.',()=>go('Writing')],
+    ['Take a timed test','Build pacing in a mixed drill or take a full mock.',()=>go('Tests')],
     ['See your progress','Review recent accuracy and find a skill worth revisiting.',()=>go('Progress')]
   ]){
     const card=element('section','','card');
@@ -342,6 +667,7 @@ function today(){
   language.addEventListener('change',()=>{learner.language=language.value;save()});
   const settings=element('footer');
   settings.append(label,language);
+  settings.append(studyGoals());
   main.append(settings);
 }
 function practice(){
@@ -368,7 +694,8 @@ function progress(){
     const attempts=recent(key);
     const correct=attempts.filter(a=>a.correct && !a.hinted).length;
     const row=element('div','','topic');
-    row.append(element('div',t.name+' · '+(attempts.length ? correct+'/'+attempts.length+' correct without hints' : 'Unpracticed')),button('Review',()=>lesson(key)));
+    const state=reviewInfo(key);
+    row.append(element('div',t.name+' · '+state.label+(attempts.length ? ' · '+correct+'/'+attempts.length+' correct without hints' : '')),button('Review',()=>lesson(key)));
     row.lastChild.setAttribute('aria-label','Review '+t.name);
     card.append(row);
   }
@@ -390,7 +717,46 @@ function resources(){
   card.append(element('h1','Official GRE resources'),element('p','Use the ETS guide for format and scoring, and POWERPREP for an official practice benchmark. Exercises in this study room are original.'),list);
   main.append(card);
 }
-const pages={Today:today,Practice:practice,Writing:writing,Progress:progress,Resources:resources};
+function studyGoals(){
+  const panel=element('details');
+  panel.append(element('summary','Study goals'));
+  const form=element('form','','goal-form');
+  const goals=learner.goals||{};
+  const fields=[
+    ['date','Exam date','date'],
+    ['minutes','Minutes per day','number',5,240,5],
+    ['quant','Target Quant','number',130,170,1],
+    ['verbal','Target Verbal','number',130,170,1],
+    ['writing','Target Writing','number',0,6,0.5]
+  ];
+  for (const [key,label,type,min,max,step] of fields){
+    const input=element('input');
+    input.name=key;
+    input.type=type;
+    if (type==='number'){
+      input.min=min;
+      input.max=max;
+      input.step=step;
+    }
+    input.value=goals[key]??'';
+    const wrapper=element('label',label);
+    wrapper.append(input);
+    form.append(wrapper);
+  }
+  const saveButton=element('button','Save goals','primary');
+  const confirmation=element('p','','muted');
+  confirmation.setAttribute('aria-live','polite');
+  form.append(saveButton);
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    learner.goals=Object.fromEntries(new FormData(form));
+    save();
+    confirmation.textContent='Study goals saved.';
+  });
+  panel.append(form,confirmation);
+  return panel;
+}
+const pages={Today:today,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
 go('Today');
 </script>
 </html>

@@ -2,7 +2,15 @@
 
 GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
 
-**Project status.** This README is the first repository commit and the shared product plan. A separate starter prototype already exists with a seven-question diagnostic, seven lessons, 21 original questions, browser-local progress, a timed essay draft, and optional hosted model adapters. Importing that code and verifying live provider calls are the first implementation tasks.
+**Project status.** The app is in active development. The current build includes 14 skill lessons, a resumable diagnostic, 93 original practice questions, learner goals, local adaptive review, five writing prompts, timed mixed drills, and one full-length practice form with foundation and challenge routes. The mock bank is separate from ordinary practice. Repeated mocks reuse items, and mock results are raw practice results. Live AI calls require configured provider secrets.
+
+## Run in your browser
+
+On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
+
+For maintainers, the server starts with `node server.mjs` and the automated checks run with `node check.mjs`. Both commands use the Node.js standard library.
+
+To enable hosted coaching, add one or both of `DEEPSEEK_API_KEY` and `OPENAI_API_KEY` as Codespaces secrets scoped to the repository and restart the Codespace. Keep the preview port private. With both keys, ordinary coaching uses DeepSeek V4 Pro and cited web lookups use the OpenAI Responses API on allowed domains. With OpenAI alone, it handles both tasks. The service sends the exercise and learner's question or the submitted essay to the selected provider. Provider usage may incur charges. For a separate private HTTPS host, set a random `GRE_TUTOR_ACCESS_TOKEN` and sign in as `student` with that token. The app saves learning records and drafts in the current browser.
 
 ## What the learner should experience
 
@@ -89,3 +97,4 @@ Pick one milestone and open a focused issue. Include the GRE skill or learner pr
 - [ETS Math Review and Khan Academy material](https://www.in.ets.org/preparation-gre.html)
 - [ETS Analytical Writing scoring descriptions](https://www.ets.org/gre/test-takers/general-test/prepare/content/analytical-writing/scoring.html)
 - [ETS licensing and permissions](https://www.ets.org/legal/permissions/licensing.html)
+
