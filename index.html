@@ -131,8 +131,17 @@ function reviewInfo(topic,now=Date.now()){
 function priority(topic){
   return reviewInfo(topic).rank;
 }
+function prerequisiteToReview(topic){
+  const last=recent(topic).slice(-2);
+  if (last.length<2 || last.some(entry=>entry.correct && !entry.hinted && entry.confidence!=='guess')) return null;
+  return (prerequisites[topic]||[]).find(key=>{
+    const state=reviewInfo(key);
+    return state.rank===0 || state.label==='Ready to start';
+  })||null;
+}
 function recommended(){
-  return Object.keys(topics).sort((a,b)=>priority(a)-priority(b) || (reviewInfo(a).due||0)-(reviewInfo(b).due||0))[0];
+  const next=Object.keys(topics).sort((a,b)=>priority(a)-priority(b) || (reviewInfo(a).due||0)-(reviewInfo(b).due||0))[0];
+  return prerequisiteToReview(next)||next;
 }
 function pick(topic){
   const level = levelFor(topic);
@@ -243,6 +252,11 @@ function lesson(topic){
     const actions = element('div','','actions');
     actions.append(button('Try a question',()=>showQuestion(topic),true));
     card.append(actions);
+    const prerequisite=prerequisiteToReview(topic);
+    if (prerequisite){
+      card.append(element('p','You’ve needed help on recent attempts. Reviewing '+topics[prerequisite].name.toLowerCase()+' may make this lesson easier.','muted'),
+        button('Review '+topics[prerequisite].name,()=>lesson(prerequisite)));
+    }
     main.append(card);
   });
 }
@@ -302,6 +316,8 @@ function showQuestion(topic,diagnostic=false){
       actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Try another',()=>showQuestion(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
       feedback.replaceChildren(element('p',result.correct?'Correct.':'Correct answer: '+responseLabel(q,q.type==='numeric'?q.answer:q.key)),element('p',q.explanation));
       feedback.append(element('p',result.signal+' · '+result.seconds+' seconds','muted'));
+      const prerequisite=prerequisiteToReview(q.topic);
+      if (prerequisite) actions.append(button('Review '+topics[prerequisite].name,()=>lesson(prerequisite)));
       if (!storageAvailable) feedback.append(element('p','Progress is available until you close this tab.'));
     });
     card.append(form);
@@ -779,6 +795,10 @@ function today(){
   if (!session || session.answers.length<session.ids.length) actions.append(button(session?'Resume diagnostic':'Start skill diagnostic',startDiagnostic,true));
   else actions.append(button('Continue with '+topics[topic].name,()=>lesson(topic),true));
   hero.append(actions);
+  const due=Object.keys(topics).filter(key=>{
+    const state=reviewInfo(key);
+    return state.rank===0 || state.rank===1;
+  });
   const grid=element('div','','grid');
   for (const [title,description,callToAction,action] of [
     ['Practice a skill','Choose an explanation, a worked example, and a short practice question.','Browse lessons',()=>go('Practice')],
@@ -790,6 +810,18 @@ function today(){
     grid.append(card);
   }
   main.append(hero,grid);
+  if (due.length){
+    const queue=element('section','','card');
+    queue.append(element('h2','Due for review'));
+    due.slice(0,5).forEach(key=>{
+      const row=element('div','','topic');
+      row.append(element('span',topics[key].name+' · '+reviewInfo(key).label),button('Review',()=>lesson(key)));
+      row.lastChild.setAttribute('aria-label','Review '+topics[key].name);
+      queue.append(row);
+    });
+    if (due.length>5) queue.append(button('View all skills',()=>go('Progress')));
+    main.append(queue);
+  }
   const language=element('select');
   language.id='language';
   for (const option of ['English','English + Nepali']) {
@@ -831,7 +863,8 @@ function progress(){
     const row=element('div','','topic');
     const state=reviewInfo(key);
     const detail=attempts.at(-1)?.signal;
-    row.append(element('div',t.name+' · '+state.label+(attempts.length ? ' · '+correct+'/'+attempts.length+' correct without hints' : '')+(detail && detail!=='Independent answer'?' · '+detail:'')),button('Review',()=>lesson(key)));
+    const due=state.due && state.rank===3?' · Next review '+new Date(state.due).toLocaleDateString():'';
+    row.append(element('div',t.name+' · '+state.label+(attempts.length ? ' · '+correct+'/'+attempts.length+' correct without hints' : '')+(detail && detail!=='Independent answer'?' · '+detail:'')+due),button('Review',()=>lesson(key)));
     row.lastChild.setAttribute('aria-label','Review '+t.name);
     card.append(row);
   }

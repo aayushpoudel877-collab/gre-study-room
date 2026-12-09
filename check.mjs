@@ -42,6 +42,13 @@ assert.deepEqual(JSON.parse(checks),{
   count:141,uniqueIds:141,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
 });
 
+assert.equal(vm.runInContext(`
+  const ratio=questions.find(q=>q.topic==='ratio');
+  attempt(ratio,'0',false,Date.now(),'practice');
+  attempt(ratio,'0',false,Date.now(),'practice');
+  prerequisiteToReview('ratio');
+`,sandbox),'percent');
+
 const assessments=JSON.parse(vm.runInContext(`
   const blank=newAssessment('mock',[],100);
   const end=[100,200,300,400,500];

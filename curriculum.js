@@ -187,6 +187,13 @@ const hintPrompts = {
   circles:'If you are given the diameter, halve it first. Then identify whether the problem asks for a length, area, or volume.'
 };
 
+const prerequisites={
+  ratio:['percent'],probability:['percent','sets'],coordinate:['algebra'],comparison:['algebra','absolute'],
+  powers:['integers'],absolute:['algebra'],distribution:['data'],table:['data','percent'],circles:['geometry','powers'],
+  inference:['reading','structure'],equivalence:['vocabulary','completion'],
+  multiblank:['completion','vocabulary'],structure:['reading']
+};
+
 function practiceSignal(q,value,hints,seconds) {
   if (hints) return 'Needed a hint';
   if (!gradeQuestion(q,value)) return topics[q.topic].area==='Quant'?'Check setup or calculation':'Check the sentence or passage evidence';
