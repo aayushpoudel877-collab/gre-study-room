@@ -250,16 +250,38 @@ const mockPlan=[
   {id:'v1',title:'Verbal Reasoning · Section 1',minutes:18},
   {id:'v2',title:'Verbal Reasoning · Section 2',minutes:23},
   {id:'q1',title:'Quantitative Reasoning · Section 1',minutes:21},
-  {id:'q2',title:'Quantitative Reasoning · Section 2',minutes:26}
+  {id:'q2',title:'Quantitative Reasoning · Section 2',minutes:26},
+  {id:'vx',title:'Verbal Reasoning · Unscored section',minutes:18,unscored:true},
+  {id:'qx',title:'Quantitative Reasoning · Unscored section',minutes:21,unscored:true}
 ];
 
-function newAssessment(mode,itemBank,now=Date.now(),form=0){
-  const schedule=mode==='mock'?mockPlan:mode==='advanced'?[
+// ETS: the essay is always first; Verbal, Quant and an unscored section may follow in any order.
+// Each measure's first section stays before its second because the second depends on it.
+function mockLayout(random=Math.random){
+  const left={v:['v1','v2'],q:['q1','q2']};
+  const scored=[];
+  while (left.v.length || left.q.length){
+    const measure=!left.v.length?'q':!left.q.length?'v':random()<0.5?'v':'q';
+    scored.push(left[measure].shift());
+  }
+  scored.splice(Math.floor(random()*5),0,random()<0.5?'vx':'qx');
+  return ['essay',...scored];
+}
+
+// Unscored sections draw 12 practice-bank items of one measure, so the mock forms stay unseen.
+function unscoredItems(id,itemBank,random){
+  const area=id==='qx'?'Quant':'Verbal';
+  return itemBank.filter(q=>topics[q.topic]?.area===area)
+    .map(q=>[random(),q]).sort((a,b)=>a[0]-b[0]).map(([,q])=>q).slice(0,12);
+}
+
+function newAssessment(mode,itemBank,now=Date.now(),form=0,layout=null,random=Math.random){
+  const schedule=mode==='mock'?(layout||mockLayout(random)).map(id=>mockPlan.find(spec=>spec.id===id)):mode==='advanced'?[
     {id:'q-advanced',title:'Advanced Quant',minutes:28,bank:advancedQuant},
     {id:'v-advanced',title:'Advanced Verbal',minutes:18,bank:advancedVerbal}
   ]:[{id:'drill',title:'Mixed timed drill',minutes:15,bank:itemBank}];
   return {version:1,mode,form,started:now,sections:schedule.map(({bank,...spec})=>({
-    ...spec,items:bank||assessmentForms[form][spec.id]||[],answers:{},marked:{},pace:{},cursor:0
+    ...spec,items:bank||(spec.unscored?unscoredItems(spec.id,itemBank,random):assessmentForms[form][spec.id])||[],answers:{},marked:{},pace:{},cursor:0
   })),current:0};
 }
 
@@ -279,8 +301,9 @@ function finishSection(session,now){
   if (section.id==='v1' || section.id==='q1'){
     const correct=section.items.filter(q=>gradeQuestion(q,section.answers[q.id])).length;
     const route=correct>=8?'high':'low';
-    session.sections[index+1].items=assessmentForms[session.form||0][section.id[0]+'2'+route];
-    session.sections[index+1].route=route;
+    const next=session.sections.find(item=>item.id===section.id[0]+'2');
+    next.items=assessmentForms[session.form||0][section.id[0]+'2'+route];
+    next.route=route;
   }
   session.current++;
   if (session.current===session.sections.length) session.finished=end;
