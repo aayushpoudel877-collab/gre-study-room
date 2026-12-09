@@ -124,6 +124,10 @@ const providerStub=`
       assert.equal(options.headers.Authorization,'Bearer deepseek-fixture');
       const exercise=JSON.parse(payload.messages[1].content);
       assert.equal(exercise.search,false);
+      if (exercise.text==='Can you check my next step?') {
+        assert.equal(exercise.conversation[0].guidance,'One next-step hint');
+        return Response.json({choices:[{message:{content:'Check the percentage base again.'}}]});
+      }
       if (exercise.text==='Simulate provider failure') return Response.json({}, {status:503});
       return Response.json({choices:[{message:{content:exercise.mode==='essay'?'Revision notes':'One next-step hint'}}]});
     }
@@ -147,6 +151,7 @@ await checkServer(async base=>{
   assert.equal((await fetch(base+'/api/status')).status,401);
   assert.deepEqual(await (await fetch(base+'/api/status',{headers})).json(),{tutor:true,webSearch:true});
   assert.deepEqual(await (await request('Where do I start?')).json(),{answer:'One next-step hint',sources:[]});
+  assert.deepEqual(await (await request('Can you check my next step?',{conversation:[{question:'Where do I start?',guidance:'One next-step hint'}]})).json(),{answer:'Check the percentage base again.',sources:[]});
   assert.deepEqual(await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json(),{answer:'Revision notes',sources:[]});
   assert.deepEqual(await (await request('Find official practice.',{search:true})).json(),{answer:'Official practice materials',sources:[{url:'https://www.ets.org/gre/',title:'ETS'}]});
   assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,200);

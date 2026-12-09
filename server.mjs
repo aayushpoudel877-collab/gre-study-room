@@ -51,6 +51,10 @@ async function readInput(req) {
     seconds:Number.isFinite(item.seconds)?Math.max(0,Math.min(7200,item.seconds)):null,
     signal:typeof item.signal==='string'?item.signal.slice(0,80):''
   })) : [];
+  const conversation=body.mode==='coach' && Array.isArray(body.conversation)?body.conversation.slice(-3).filter(turn=>
+    typeof turn?.question==='string' && typeof turn?.guidance==='string').map(turn=>({
+    question:turn.question.slice(0,700),guidance:turn.guidance.slice(0,1400)
+  })):[];
   return {
     mode:body.mode,
     text,
@@ -59,6 +63,7 @@ async function readInput(req) {
     options:Array.isArray(body.options) ? body.options.slice(0,6).map(option=>String(option).slice(0,300)) : [],
     language:body.language==='English + Nepali' ? body.language : 'English',
     recentWork,
+    conversation,
     search:body.mode==='research' || (!essay && body.search===true)
   };
 }
@@ -94,7 +99,7 @@ async function coach(input) {
       ? 'Review the essay for position, reasoning, examples, organization, and language. Give two concrete strengths, the highest-impact revision, and a short revision task. Quote only from the student draft where useful. Do not give a numerical score or rewrite the essay.'
       : input.mode==='research'
         ? 'Find the most relevant authoritative study resources. Say what each resource teaches and why it matches the learner’s request. Cite each source. If a source cannot be verified, say so clearly.'
-        : 'Identify a likely misconception, give one hint without giving away the current answer, and end with one check-for-understanding question. For a request about exam resources, prioritize ETS or ETS-linked Khan Academy pages.'
+        : 'Use prior conversation to build on the learner’s work. Identify a likely misconception, advance the hint one step without revealing the current answer, and end with one check-for-understanding question. For exam resources prioritize ETS or ETS-linked Khan Academy pages.'
   ].join(' ');
   if (deepSeekKey && !input.search) {
     const response = await fetch('https://api.deepseek.com/chat/completions',{

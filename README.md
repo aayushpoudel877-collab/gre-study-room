@@ -91,6 +91,10 @@ The learner controls when to request a hint or see the full explanation. During 
 
 Pick one milestone and open a focused issue. Include the GRE skill or learner problem, the proposed behavior, a concrete example, and how someone else can verify it. In a PR, link the issue and show the affected learner flow, checks run, and sources or rights for new content. Prefer a small working improvement that a second contributor can test. Update this README when the project scope or milestone order changes.
 
+### Compare hosted tutors
+
+Run `node benchmark.mjs` to inspect six held-out scenarios and their review criteria. With a configured server running in the same environment, run `node benchmark.mjs --run http://127.0.0.1:3000` for measured responses, timing, and citations. This intentionally makes model requests, which may incur provider charges. Compare two configurations using separate runs and the same six scenarios. Have a reviewer record whether each reply is correct, teaches the next step, and satisfies the case-specific notes. Treat these small results as engineering evidence. A broader independent study is needed to measure learning gains or calibrate GRE readiness.
+
 ## Starting references
 
 - [ETS GRE preparation and POWERPREP](https://www.ets.org/gre/test-takers/general-test/prepare.html)

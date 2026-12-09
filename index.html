@@ -8,6 +8,7 @@
 *{box-sizing:border-box}body{margin:0}header{background:#fdfdf8;border-bottom:1px solid var(--line)}.bar,main{max-width:1080px;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:750;letter-spacing:-.03em;font-size:1.25rem}nav{display:flex;gap:.3rem;flex-wrap:wrap}button{font:inherit;cursor:pointer;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem}button[aria-current="page"]{background:#e5eee3}button.primary{color:white;background:var(--green);border-color:var(--green)}button:disabled{cursor:default;opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a55714;outline-offset:2px}.hero{margin:1.3rem 0;background:var(--green);color:#fffdf1;padding:clamp(1.4rem,5vw,3rem);border-radius:1rem}.hero p{color:#e0ebe0}.hero .primary{background:#f4e0aa;color:#243629;border-color:#f4e0aa}.hero h1{max-width:18ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.card,article{background:#fdfdf8;border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem;overflow-wrap:anywhere}article{max-width:760px}h1,h2,h3{line-height:1.15;margin:.35em 0;font-family:Georgia,serif}h1{font-size:clamp(2rem,5.5vw,3.8rem);letter-spacing:-.05em}h2{font-size:1.55rem}p{max-width:67ch}.muted,small{color:var(--muted)}.label{font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.choice{display:flex;align-items:baseline;gap:.6rem;padding:.6rem;border-bottom:1px solid var(--line);cursor:pointer}.choice:has(input:checked){background:#e6efe4}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.55rem}textarea,select{display:block;width:100%;border:1px solid #879b8c;border-radius:.4rem;background:white;color:inherit;font:inherit;padding:.65rem;margin:.45rem 0 1rem}textarea{min-height:10rem;resize:vertical}.feedback{padding:.8rem 1rem;background:#e8efe3;border-radius:.5rem;margin-top:1rem}.feedback:empty{display:none}.feedback p:first-child{margin-top:0}.feedback p:last-child{margin-bottom:0}.answer{white-space:pre-wrap}.timer{font-variant-numeric:tabular-nums;font-weight:700}a{color:#145742}.topic{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}blockquote{margin:1rem 0;border-left:3px solid #829789;padding-left:1rem}footer{padding:1.4rem 0;color:var(--muted)}
 .question-map{display:flex;gap:.35rem;flex-wrap:wrap;margin:1rem 0}.question-map button{min-width:2.7rem;padding:.35rem .5rem}.question-map button.answered{background:#e5eee3}.question-map button[aria-current]{outline:2px solid var(--green);outline-offset:1px}.review-list>details{border-top:1px solid var(--line);padding:.5rem 0}.goal-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.65rem}.goal-form label{display:flex;flex-direction:column;gap:.25rem}.goal-form input,input[type=text]{max-width:100%;font:inherit;padding:.45rem;border:1px solid #879b8c;border-radius:.4rem}.test-summary{display:flex;flex-wrap:wrap;gap:.55rem 1rem}.test-summary p{margin:.5rem 0}.card details>summary,article details>summary{cursor:pointer}.test-question{margin-top:1.2rem}
 .data-table{width:100%;border-collapse:collapse;margin:.8rem 0 1.2rem;text-align:left}.data-table caption{font-weight:650;text-align:left;margin-bottom:.35rem}.data-table th,.data-table td{padding:.45rem .5rem;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.coach-thread{display:grid;gap:.65rem;margin:1rem 0}.coach-thread .feedback{margin-top:0}.coach-message{border:1px solid var(--line);border-radius:.5rem;padding:.7rem 1rem}.coach-message p{margin:.25rem 0;white-space:pre-wrap}.coach-thread:empty{display:none}.coach-field{min-height:5rem}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav></div></header>
 <main id="main" tabindex="-1"></main>
@@ -354,7 +355,7 @@ function tutorPanel(card,context,readEssay){
     if (research && !available.webSearch) return;
     panel.append(element('summary',context.mode==='essay'?'Get AI writing feedback':research?'Search official study resources':'Ask the AI coach'));
     const form=element('form');
-    const field=element('textarea');
+    const field=element('textarea','','coach-field');
     field.maxLength=1500;
     const label=element('label',research?'Which skill or resource are you looking for?':'What are you stuck on?');
     label.append(field);
@@ -364,11 +365,15 @@ function tutorPanel(card,context,readEssay){
     const searchLabel=element('label','','choice');
     searchLabel.append(search,element('span','Look up official study resources'));
     if (!readEssay && available.webSearch && !research) form.append(searchLabel);
-    form.append(element('p',readEssay?'Your current draft is sent to the AI service for feedback.':'Your question, current exercise, and a short study summary are sent to the AI service.','muted'));
+    form.append(element('p',readEssay?'Your current draft is sent to the AI service for feedback.':research?'Your search is sent to the AI service.':'Your question, current exercise, recent messages, and a short study summary are sent to the AI service.','muted'));
     const send=element('button',readEssay?'Review draft':research?'Search resources':'Ask for guidance','primary');
+    const transcript=element('div','','coach-thread');
+    transcript.setAttribute('role','log');
+    transcript.setAttribute('aria-label','Coaching conversation');
+    const conversation=[];
     const output=element('div','','feedback answer');
     output.setAttribute('aria-live','polite');
-    form.append(send,output);
+    form.append(send,transcript,output);
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       const text=readEssay ? readEssay().trim() : field.value.trim();
@@ -380,10 +385,24 @@ function tutorPanel(card,context,readEssay){
       output.textContent='Reading your work…';
       try {
         const recentWork=readEssay || research ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted,seconds,signal})=>({topic:topics[topic]?.name||topic,correct,hinted,seconds,signal}));
-        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,language:learner.language,search:research||search.checked}),signal:AbortSignal.timeout(105000)});
+        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,conversation:conversation.slice(-3),language:learner.language,search:research||search.checked}),signal:AbortSignal.timeout(105000)});
         const data=await response.json();
         if (!response.ok) throw new Error(data.error || 'The AI tutor is unavailable.');
-        output.textContent=data.answer;
+        output.textContent='';
+        let answerBlock=output;
+        if (!readEssay && !research){
+          conversation.push({question:text.slice(0,700),guidance:data.answer.slice(0,1400)});
+          if (conversation.length>3) conversation.shift();
+          const message=element('div','','coach-message');
+          message.append(element('p','You','label'),element('p',text));
+          answerBlock=element('div','','feedback');
+          answerBlock.append(element('p','Tutor','label'),element('p',data.answer,'answer'));
+          transcript.append(message,answerBlock);
+          field.value='';
+          field.placeholder='Ask a follow-up or explain your next step';
+        } else {
+          output.textContent=data.answer;
+        }
         if (data.sources?.length){
           const list=element('ul');
           for (const source of data.sources){
@@ -395,7 +414,7 @@ function tutorPanel(card,context,readEssay){
             item.append(link);
             list.append(item);
           }
-          output.append(list);
+          answerBlock.append(list);
         }
       } catch (error) { output.textContent=error.message || 'The tutor request failed. Try again shortly.'; }
       finally { send.disabled=false; }
