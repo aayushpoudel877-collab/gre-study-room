@@ -1,0 +1,9 @@
+{
+  "name": "GRE Study Room",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "GRE Study Room", "onAutoForward": "openBrowser", "visibility": "private" }
+  },
+  "postStartCommand": "nohup node server.mjs > /tmp/gre-study-room.log 2>&1 < /dev/null &"
+}

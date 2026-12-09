@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRE Study Room</title>
+<style>
+:root{font:16px/1.6 system-ui,sans-serif;color:#182c25;background:#f5f5ef;--green:#183e32;--muted:#51665a;--line:#ccd8cc}
+*{box-sizing:border-box}body{margin:0}header{background:#fdfdf8;border-bottom:1px solid var(--line)}.bar,main{max-width:1080px;margin:auto;padding:1rem clamp(1rem,4vw,2.5rem)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.brand{font-weight:750;letter-spacing:-.03em;font-size:1.25rem}nav{display:flex;gap:.3rem;flex-wrap:wrap}button{font:inherit;cursor:pointer;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem}button[aria-current="page"]{background:#e5eee3}button.primary{color:white;background:var(--green);border-color:var(--green)}button:disabled{cursor:default;opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a55714;outline-offset:2px}.hero{margin:1.3rem 0;background:var(--green);color:#fffdf1;padding:clamp(1.4rem,5vw,3rem);border-radius:1rem}.hero p{color:#e0ebe0}.hero .primary{background:#f4e0aa;color:#243629;border-color:#f4e0aa}.hero h1{max-width:18ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.card,article{background:#fdfdf8;border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem;overflow-wrap:anywhere}article{max-width:760px}h1,h2,h3{line-height:1.15;margin:.35em 0;font-family:Georgia,serif}h1{font-size:clamp(2rem,5.5vw,3.8rem);letter-spacing:-.05em}h2{font-size:1.55rem}p{max-width:67ch}.muted,small{color:var(--muted)}.label{font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.choice{display:flex;align-items:baseline;gap:.6rem;padding:.6rem;border-bottom:1px solid var(--line);cursor:pointer}.choice:has(input:checked){background:#e6efe4}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.55rem}textarea,select{display:block;width:100%;border:1px solid #879b8c;border-radius:.4rem;background:white;color:inherit;font:inherit;padding:.65rem;margin:.45rem 0 1rem}textarea{min-height:10rem;resize:vertical}.feedback{padding:.8rem 1rem;background:#e8efe3;border-radius:.5rem;margin-top:1rem}.feedback:empty{display:none}.feedback p:first-child{margin-top:0}.feedback p:last-child{margin-bottom:0}.answer{white-space:pre-wrap}.timer{font-variant-numeric:tabular-nums;font-weight:700}a{color:#145742}.topic{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}blockquote{margin:1rem 0;border-left:3px solid #829789;padding-left:1rem}footer{padding:1.4rem 0;color:var(--muted)}
+</style>
+<header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav></div></header>
+<main id="main" tabindex="-1"></main>
+<script>
+'use strict';
+const sources = [
+  ['ETS test structure','https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html'],
+  ['ETS practice resources and POWERPREP','https://www.ets.org/gre/test-takers/general-test/prepare.html'],
+  ['ETS Math Review and Khan Academy links','https://www.in.ets.org/preparation-gre.html'],
+  ['ETS Analytical Writing score descriptions','https://www.ets.org/gre/test-takers/general-test/prepare/content/analytical-writing/scoring.html']
+];
+const topics = {
+  percent: {name:'Fractions and percentages',area:'Quant',rule:'Treat a percent as a fraction of the starting amount.',example:'To find 15% of 80, combine 10% (8) and 5% (4). The result is 12.',nepali:'सुरुको रकमलाई आधार मान्नुहोस्। १५% भनेको १०% र ५% जोड्नु हो।'},
+  algebra: {name:'Equations and inequalities',area:'Quant',rule:'Keep an equation balanced by applying the same operation to both sides.',example:'For 3x − 4 = 11, add 4 on both sides, then divide both sides by 3. So x = 5.',nepali:'समीकरणको दुवै पक्षमा एउटै काम गर्दा बराबरी कायम रहन्छ।'},
+  data: {name:'Averages and data',area:'Quant',rule:'The mean is the total divided by the count. Multiply the mean by the count to recover the total.',example:'Four numbers with a mean of 9 total 36. If three total 29, the missing number is 7.',nepali:'औसतलाई संख्याको गन्तीले गुणा गर्दा जम्मा योग आउँछ।'},
+  geometry: {name:'Area and geometry',area:'Quant',rule:'Work out what measure you need and carry its units through the calculation.',example:'A triangle with base 10 cm and height 6 cm has area ½ × 10 × 6 = 30 cm².',nepali:'त्रिभुजको क्षेत्रफल निकाल्न आधार र उचाइ गुणा गरेर दुईले भाग गर्नुहोस्।'},
+  completion: {name:'Text completion',area:'Verbal',rule:'Predict the missing idea from the sentence clues before reading the choices.',example:'“Although the task looked simple, it was actually ___.” Although signals contrast, so predict “difficult.”',nepali:'खाली ठाउँमा कस्तो अर्थ चाहिन्छ भनेर विकल्प हेर्नुअघि सोच्नुहोस्।'},
+  equivalence: {name:'Sentence equivalence',area:'Verbal',rule:'Pick two choices that each fit the clues and produce sentences with similar meanings.',example:'A report that covers every relevant detail may be described as “thorough” or “comprehensive.”',nepali:'दुवै शब्दले वाक्यमा मिल्दोजुल्दो अर्थ दिनुपर्छ।'},
+  reading: {name:'Reading comprehension',area:'Verbal',rule:'Tie your answer to a specific claim in the passage and check how strong that claim is.',example:'“Some participants improved” supports improvement for part of the group. It gives no basis for saying everyone improved.',nepali:'उत्तर छान्दा त्यसलाई समर्थन गर्ने वाक्य पाठमै खोज्नुहोस्।'}
+};
+const questions = [
+  ['p1','percent',1,'What is 25% of 72?',['12','18','24','36'],[1],'25% is one quarter. Divide 72 by 4 to get 18.'],
+  ['p2','percent',2,'A jacket costs Rs. 800. Its price drops by 20%, then rises by 25%. What is its final price?',['Rs. 760','Rs. 780','Rs. 800','Rs. 840'],[2],'The reduction leaves 640. The increase uses 640 as its base. A quarter of 640 is 160, so the final price is 800.'],
+  ['a1','algebra',1,'If 4x + 7 = 23, what is x?',['3','4','5','6'],[1],'Subtract 7, giving 4x = 16. Divide by 4 to get x = 4.'],
+  ['a2','algebra',2,'Which condition is equivalent to −3x + 5 < 14?',['x < −3','x > −3','x < 3','x > 3'],[1],'Subtract 5, then divide by −3. Dividing by a negative reverses the inequality.'],
+  ['d1','data',1,'The mean of 4, 7, and x is 8. What is x?',['8','11','13','15'],[2],'A mean of 8 across three values gives a total of 24. Subtract 4 and 7 to get 13.'],
+  ['d2','data',2,'Group A has 10 learners with a mean score of 80. Group B has 30 learners with a mean of 60. What is the combined mean?',['62','65','70','75'],[1],'The combined total is 800 + 1,800 = 2,600. Divide by 40 learners to get 65.'],
+  ['g1','geometry',1,'A triangle has a base of 8 cm and a perpendicular height of 5 cm. What is its area?',['13 cm²','20 cm²','26 cm²','40 cm²'],[1],'Half the product of the base and perpendicular height is ½ × 8 × 5 = 20 cm².'],
+  ['g2','geometry',2,'A square’s perimeter increases by 50%. By what percentage does its area increase?',['50%','75%','100%','125%'],[3],'Each side is scaled by 1.5, so area is scaled by 1.5² = 2.25. That is an increase of 125%.'],
+  ['c1','completion',1,'Although the trail was steep, the final stretch was surprisingly ___.',['gentle','hazardous','narrow','remote'],[0],'“Although” and “surprisingly” cue a contrast with steep. A gentle stretch has a mild slope.'],
+  ['c2','completion',2,'The report was praised for its ___: it acknowledged evidence that both supported and challenged its central claim.',['certainty','impartiality','brevity','novelty'],[1],'Considering evidence on both sides shows impartiality. The sentence gives no evidence about the report’s length, originality, or certainty.'],
+  ['e1','equivalence',1,'Select two answers. The directions were so ___ that even first-time visitors found the office without help.',['clear','misleading','straightforward','lengthy','incomplete','technical'],[0,2],'Both “clear” and “straightforward” explain why new visitors were able to follow the directions.'],
+  ['e2','equivalence',2,'Select two answers. The speaker’s account was ___, moving from the first event to the last without jumping backward in time.',['chronological','tentative','fragmented','sequential','exaggerated','selective'],[0,3],'In this context, both “chronological” and “sequential” fit the given order of events.'],
+  ['r1','reading',1,'In one town, buses arrived more often after a scheduling change, but average travel times stayed the same. Which claim is supported?',['Bus fares fell.','Average trips became faster.','Bus frequency increased.','The fleet grew.'],[2],'“Buses arrived more often” directly supports increased frequency. The passage leaves fares and fleet size open.'],
+  ['r2','reading',2,'A museum compared visitors who chose to use an audio guide with those who did not. Guide users recalled more details. The researcher noted that visitors already interested in the collection might be more likely to choose a guide. What is the purpose of the final sentence?',['To propose another explanation for the difference','To show the guide lowered recall','To establish that interest was measured','To say recall is impossible to measure'],[0],'Pre-existing interest could influence both guide use and recall. This makes it an alternative explanation for the observed difference.'],
+  ['p3','percent',1,'A notebook costs Rs. 240. What is its price after a 15% discount?',['Rs. 180','Rs. 196','Rs. 204','Rs. 225'],[2],'15% of 240 is 36. Subtract 36 from 240.'],
+  ['a3','algebra',1,'If 2(y − 3) = 14, what is y?',['4','7','10','17'],[2],'Divide both sides by 2, then add 3.'],
+  ['d3','data',1,'Five numbers have a mean of 7. Four numbers total 23. What is the fifth?',['7','10','12','14'],[2],'The five numbers total 35. The remaining number is 35 − 23.'],
+  ['g3','geometry',1,'A rectangular garden has an area of 54 m² and a width of 6 m. What is its perimeter?',['15 m','27 m','30 m','36 m'],[2],'The length is 54 ÷ 6 = 9 m. The perimeter is 2 × (9 + 6) = 30 m.'],
+  ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
+  ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
+  ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation}));
+const prompt = 'Schools should give students more freedom to choose what they study. Discuss the extent to which you agree or disagree. Support your position with reasons and examples and address a situation in which the claim might be less persuasive.';
+const storageKey = 'gre-study-room-v1';
+function load(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved && Array.isArray(saved.attempts)) return saved;
+  } catch {}
+  return {attempts:[],language:'English',essay:'',diagnostic:null,writingDeadline:null};
+}
+const learner = load();
+let storageAvailable = true;
+function save(){
+  try { localStorage.setItem(storageKey,JSON.stringify(learner)); }
+  catch { storageAvailable = false; }
+}
+const main = document.querySelector('main');
+const nav = document.querySelector('nav');
+const views = ['Today','Practice','Writing','Progress','Resources'];
+let view = 'Today';
+let timer;
+let visit = 0;
+function element(tag,text,cls){
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function button(text,action,primary=false){
+  const node = element('button',text,primary?'primary':'');
+  node.type = 'button';
+  node.addEventListener('click',action);
+  return node;
+}
+function go(next,render){
+  clearInterval(timer);
+  visit += 1;
+  view = next;
+  nav.replaceChildren(...views.map(name=>{
+    const link = button(name,()=>go(name));
+    if (name===view) link.setAttribute('aria-current','page');
+    return link;
+  }));
+  main.replaceChildren();
+  (render || pages[next])();
+  main.focus();
+}
+function recent(topic){return learner.attempts.filter(attempt=>attempt.topic===topic).slice(-6)}
+function levelFor(topic){
+  const attempts = recent(topic).reverse();
+  const latest = attempts[0];
+  const other = attempts.find(attempt=>attempt.id!==latest.id);
+  return latest?.correct && !latest.hinted && other?.correct && !other.hinted ? 2 : 1;
+}
+function priority(topic){
+  const last = recent(topic).at(-1);
+  if (!last) return 2;
+  if (!last.correct || last.hinted) return 0;
+  return Date.now()-last.when>=86400000 ? 1 : 3;
+}
+function recommended(){return Object.keys(topics).sort((a,b)=>priority(a)-priority(b))[0]}
+function pick(topic){
+  const level = levelFor(topic);
+  const last = recent(topic).at(-1);
+  const pool = questions.filter(q=>q.topic===topic);
+  return pool.find(q=>q.level===level && q.id!==last?.id) || pool.find(q=>q.level===level);
+}
+function attempt(q,selected,hinted,started,mode){
+  const correct = selected.length===q.key.length && q.key.every(index=>selected.includes(index));
+  const result = {id:q.id,topic:q.topic,level:q.level,selected,correct,hinted,mode,seconds:Math.max(0,Math.round((Date.now()-started)/1000)),when:Date.now()};
+  learner.attempts.push(result);
+  return result;
+}
+function lesson(topic){
+  go('Practice',()=>{
+    const t = topics[topic];
+    const card = element('article');
+    card.append(element('p',t.area,'label'),element('h1',t.name),element('p',t.rule),element('blockquote',t.example));
+    if (learner.language==='English + Nepali') card.append(element('p',t.nepali));
+    const actions = element('div','','actions');
+    actions.append(button('Try a question',()=>showQuestion(topic),true));
+    card.append(actions);
+    main.append(card);
+  });
+}
+function showQuestion(topic,diagnostic=false){
+  go('Practice',()=>{
+    const session=learner.diagnostic;
+    const q = diagnostic ? questions.find(item=>item.id===session.ids[session.answers.length]) : pick(topic);
+    const started=Date.now();
+    let hinted=false;
+    const card=element('article');
+    card.append(element('p',diagnostic ? 'Diagnostic · '+(session.answers.length+1)+' of '+session.ids.length : topics[q.topic].area+' · '+(q.level===1?'Foundation':'Challenge'),'label'),element('h1',topics[q.topic].name));
+    const form=element('form');
+    const choices=element('fieldset');
+    choices.append(element('legend',q.prompt));
+    q.options.forEach((option,index)=>{
+      const label=element('label','','choice');
+      const input=element('input');
+      input.type=q.key.length>1?'checkbox':'radio';
+      input.name='choice';
+      input.value=index;
+      label.append(input,element('span',option));
+      choices.append(label);
+    });
+    const actions=element('div','','actions');
+    const submit=element('button',diagnostic?'Save and continue':'Check answer','primary');
+    const feedback=element('div','','feedback');
+    feedback.setAttribute('aria-live','polite');
+    actions.append(submit);
+    if (!diagnostic) actions.append(button('Get a hint',()=>{
+      hinted=true;
+      feedback.textContent=topics[q.topic].rule+' '+(learner.language==='English + Nepali'?topics[q.topic].nepali:'');
+    }));
+    form.append(choices,actions,feedback);
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      if (choices.disabled) return;
+      const selected=Array.from(new FormData(form).getAll('choice'),Number);
+      if (selected.length!==q.key.length){
+        feedback.textContent=q.key.length===1?'Choose an answer.':'Choose exactly two answers.';
+        return;
+      }
+      const result=attempt(q,selected,hinted,started,diagnostic?'diagnostic':'practice');
+      choices.disabled=true;
+      if (diagnostic){
+        session.answers.push(result);
+        save();
+        if (session.answers.length===session.ids.length) diagnosticResults();
+        else showQuestion(null,true);
+        return;
+      }
+      save();
+      actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
+      feedback.replaceChildren(element('p',result.correct?'Correct.':'Correct answer: '+q.key.map(i=>q.options[i]).join(' / ')),element('p',q.explanation));
+      if (!storageAvailable) feedback.append(element('p','Progress is available until you close this tab.'));
+    });
+    card.append(form);
+    if (!diagnostic) tutorPanel(card,{mode:'coach',topic:topics[q.topic].name,prompt:q.prompt,options:q.options});
+    main.append(card);
+  });
+}
+function startDiagnostic(){
+  if (!learner.diagnostic){
+    learner.diagnostic={ids:Object.keys(topics).map(topic=>questions.find(q=>q.topic===topic).id),answers:[]};
+    save();
+  }
+  if (learner.diagnostic.answers.length===learner.diagnostic.ids.length) diagnosticResults();
+  else showQuestion(null,true);
+}
+function diagnosticResults(){
+  go('Practice',()=>{
+    const results=learner.diagnostic.answers;
+    const card=element('article');
+    card.append(element('h1','Diagnostic results'),element('p',results.filter(r=>r.correct).length+' of '+results.length+' correct. Use these results to choose your first lessons.'));
+    results.forEach(r=>{
+      const q=questions.find(item=>item.id===r.id);
+      const details=element('details');
+      details.append(element('summary',topics[r.topic].name+' · '+(r.correct?'Correct':'Review')),element('p',q.prompt),element('p','Your answer: '+r.selected.map(i=>q.options[i]).join(' / ')),element('p',q.explanation));
+      card.append(details);
+    });
+    const actions=element('div','','actions');
+    actions.append(button('Start recommended lesson',()=>lesson(recommended()),true));
+    card.append(actions);
+    main.append(card);
+  });
+}
+async function tutorStatus(){
+  if (!['http:','https:'].includes(location.protocol)) return false;
+  try {
+    const response=await fetch('./api/status');
+    return response.ok ? await response.json() : false;
+  } catch { return false; }
+}
+const connected=tutorStatus();
+function tutorPanel(card,context,readEssay){
+  const panelVisit=visit;
+  connected.then(available=>{
+    if (!available?.tutor || panelVisit!==visit) return;
+    const panel=element('details');
+    panel.append(element('summary',context.mode==='essay'?'Get AI writing feedback':'Ask the AI coach'));
+    const form=element('form');
+    const field=element('textarea');
+    field.maxLength=1500;
+    const label=element('label','What are you stuck on?');
+    label.append(field);
+    if (!readEssay) form.append(label);
+    const search=element('input');
+    search.type='checkbox';
+    const searchLabel=element('label','','choice');
+    searchLabel.append(search,element('span','Look up official study resources'));
+    if (!readEssay && available.webSearch) form.append(searchLabel);
+    form.append(element('p',readEssay?'Your current draft is sent to the AI service for feedback.':'Your question, current exercise, and a short study summary are sent to the AI service.','muted'));
+    const send=element('button',readEssay?'Review draft':'Ask for guidance','primary');
+    const output=element('div','','feedback answer');
+    output.setAttribute('aria-live','polite');
+    form.append(send,output);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const text=readEssay ? readEssay().trim() : field.value.trim();
+      if (text.length<(readEssay?150:1)) {
+        output.textContent=readEssay?'Write at least 150 characters for targeted feedback.':'Enter your question.';
+        return;
+      }
+      send.disabled=true;
+      output.textContent='Reading your work…';
+      try {
+        const recentWork=readEssay ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted})=>({topic,correct,hinted}));
+        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,language:learner.language,search:search.checked}),signal:AbortSignal.timeout(105000)});
+        const data=await response.json();
+        if (!response.ok) throw new Error(data.error || 'The AI tutor is unavailable.');
+        output.textContent=data.answer;
+        if (data.sources?.length){
+          const list=element('ul');
+          for (const source of data.sources){
+            const item=element('li');
+            const link=element('a',source.title);
+            link.href=source.url;
+            link.target='_blank';
+            link.rel='noopener noreferrer';
+            item.append(link);
+            list.append(item);
+          }
+          output.append(list);
+        }
+      } catch (error) { output.textContent=error.message || 'The tutor request failed. Try again shortly.'; }
+      finally { send.disabled=false; }
+    });
+    panel.append(form);
+    card.append(panel);
+  });
+}
+function writing(){
+  const card=element('article');
+  const clock=element('p','','timer');
+  const draft=element('textarea');
+  draft.id='draft';
+  draft.maxLength=11000;
+  draft.value=learner.essay;
+  draft.addEventListener('input',()=>{learner.essay=draft.value;save()});
+  const label=element('label','Your draft');
+  label.htmlFor=draft.id;
+  const start=button('Start 30-minute timer',()=>{
+    learner.writingDeadline=Date.now()+30*60*1000;
+    save();
+    tick();
+  },true);
+  function tick(){
+    const seconds=Math.max(0,Math.ceil(((learner.writingDeadline || 0)-Date.now())/1000));
+    start.disabled=seconds>0;
+    clock.textContent=seconds>0
+      ? Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining'
+      : learner.writingDeadline ? 'Time is up. Review your draft below.' : 'Untimed practice';
+  }
+  tick();
+  timer=setInterval(tick,500);
+  const review=element('details');
+  review.append(element('summary','Review your draft'),element('p','Underline your position. Check that each body paragraph has a specific example and explains how it supports your reasoning. Identify the strongest exception, then revise one paragraph before writing a new essay.'));
+  card.append(element('h1','Analyze an Issue'),element('blockquote',prompt),clock,start,element('p','Your browser saves the draft as you write. The timer leaves editing available for revision.','muted'),label,draft,review);
+  tutorPanel(card,{mode:'essay',prompt},()=>draft.value);
+  main.append(card);
+}
+function today(){
+  const hero=element('section','','hero');
+  const topic=recommended();
+  hero.append(element('h1','Your GRE study room'),element('p','Find your starting point, work through one skill at a time, and return to the mistakes that need another look.'));
+  const actions=element('div','','actions');
+  const session=learner.diagnostic;
+  if (!session || session.answers.length<session.ids.length) actions.append(button(session?'Resume diagnostic':'Start 7-question diagnostic',startDiagnostic,true));
+  else actions.append(button('Continue with '+topics[topic].name,()=>lesson(topic),true));
+  hero.append(actions);
+  const grid=element('div','','grid');
+  for (const [title,description,action] of [
+    ['Practice a skill','Choose an explanation, a worked example, and a short practice question.',()=>go('Practice')],
+    ['Work on your essay','Outline, draft, and revise an original Analyze an Issue exercise.',()=>go('Writing')],
+    ['See your progress','Review recent accuracy and find a skill worth revisiting.',()=>go('Progress')]
+  ]){
+    const card=element('section','','card');
+    card.append(element('h2',title),element('p',description),button('Open '+title.toLowerCase(),action));
+    grid.append(card);
+  }
+  main.append(hero,grid);
+  const language=element('select');
+  language.id='language';
+  for (const option of ['English','English + Nepali']) {
+    const item=element('option',option);
+    item.selected=option===learner.language;
+    language.append(item);
+  }
+  const label=element('label','Explanation language');
+  label.htmlFor=language.id;
+  language.addEventListener('change',()=>{learner.language=language.value;save()});
+  const settings=element('footer');
+  settings.append(label,language);
+  main.append(settings);
+}
+function practice(){
+  main.append(element('h1','Practice by skill'));
+  const grid=element('div','','grid');
+  for (const area of ['Quant','Verbal']){
+    const card=element('section','','card');
+    card.append(element('h2',area));
+    for (const [key,t] of Object.entries(topics)){
+      if (t.area!==area) continue;
+      const row=element('div','','topic');
+      row.append(element('span',t.name),button('Study',()=>lesson(key)));
+      row.lastChild.setAttribute('aria-label','Study '+t.name);
+      card.append(row);
+    }
+    grid.append(card);
+  }
+  main.append(grid,button('Open diagnostic',startDiagnostic));
+}
+function progress(){
+  const card=element('article');
+  card.append(element('h1','Your progress'),element('p','Recent accuracy uses up to six attempts per skill. A challenge opens after two correct, unassisted answers on different items.','muted'));
+  for (const [key,t] of Object.entries(topics)){
+    const attempts=recent(key);
+    const correct=attempts.filter(a=>a.correct && !a.hinted).length;
+    const row=element('div','','topic');
+    row.append(element('div',t.name+' · '+(attempts.length ? correct+'/'+attempts.length+' correct without hints' : 'Unpracticed')),button('Review',()=>lesson(key)));
+    row.lastChild.setAttribute('aria-label','Review '+t.name);
+    card.append(row);
+  }
+  if (learner.diagnostic?.answers.length===learner.diagnostic?.ids.length && learner.diagnostic) card.append(button('See diagnostic results',diagnosticResults));
+  main.append(card);
+}
+function resources(){
+  const card=element('article');
+  const list=element('ul');
+  for (const [title,url] of sources){
+    const item=element('li');
+    const link=element('a',title);
+    link.href=url;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    item.append(link);
+    list.append(item);
+  }
+  card.append(element('h1','Official GRE resources'),element('p','Use the ETS guide for format and scoring, and POWERPREP for an official practice benchmark. Exercises in this study room are original.'),list);
+  main.append(card);
+}
+const pages={Today:today,Practice:practice,Writing:writing,Progress:progress,Resources:resources};
+go('Today');
+</script>
+</html>
