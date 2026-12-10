@@ -22,6 +22,7 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 <script src="./advanced.js"></script>
 <script src="./assessment.js"></script>
 <script src="./mock-forms.js"></script>
+<script src="./real-mock.js"></script>
 <script src="./classic-reading.js"></script>
 <script src="./practice-more.js"></script>
 <script src="./learner-model.js"></script>
@@ -304,7 +305,7 @@ function sourceLine(source){
   link.href=source.url;
   link.target='_blank';
   link.rel='noopener noreferrer';
-  line.append('From ',link,', '+source.author+' ('+source.year+'). Public-domain text; the question is original.');
+  line.append('From ',link,', '+source.author+' ('+source.year+'). '+(source.note||'Public-domain text; the question is original.'));
   return line;
 }
 function questionFields(q,value,onUpdate){
@@ -675,7 +676,7 @@ function tests(){
     card.append(element('p',learner.assessment.mode==='mock'?'You have a mock in progress.':'You have a drill in progress.'),
       button('Resume test',openAssessment,true));
   } else {
-    card.append(element('p','Build pacing with a 15-minute mixed drill, or with two real-length Verbal sections (12 questions in 18 minutes, then 15 in 23) whose passages come from published books. Or take a full-length practice test: the 1 hour 58 minute exam plus one unscored section, in a random order after the essay, as on the real GRE. You are not told which section is unscored. The clock runs even if you leave the page.'));
+    card.append(element('p','Build pacing with a 15-minute mixed drill, or with two real-length Verbal sections (12 questions in 18 minutes, then 15 in 23) whose passages come from published books. Or take a full-length practice test: the 1 hour 58 minute exam plus one unscored section, in a random order after the essay, as on the real GRE. You are not told which section is unscored. The clock runs even if you leave the page. Mock 5 uses only published material: its Quant problems come from OpenStax textbooks and its Verbal sentences and passages from public-domain books, each with a link to the source.'));
     const actions=element('div','','actions');
     for (const [mode,title,form] of [['drill','Start mixed drill',0],['advanced','Start advanced drill',0],['prose','Start real-prose Verbal sections',0],
       ...assessmentForms.map((bank,index)=>['mock','Start mock '+(index+1)+((learner.completedForms||[]).includes(index)?' again':''),index])]){
