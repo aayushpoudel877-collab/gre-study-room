@@ -9,7 +9,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','classic-reading.js','practice-more.js','learner-model.js',
+const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','learner-model.js',
   ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'games.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
@@ -294,8 +294,8 @@ const upgradeChecks=JSON.parse(vm.runInContext(`JSON.stringify(assessmentForms.m
     graded:verbal.flat().every(q=>gradeQuestion(q,q.key))
   };
 }))`,sandbox));
-assert.deepEqual(upgradeChecks,Array(4).fill({sentence:true,selectAll:true,fiveChoiceSingles:true,graded:true}));
-console.log('All four mocks have five-choice completions and every reading format in each verbal section.');
+assert.deepEqual(upgradeChecks,Array(5).fill({sentence:true,selectAll:true,fiveChoiceSingles:true,graded:true}));
+console.log('All five mocks have five-choice completions and every reading format in each verbal section.');
 const kindChecks=JSON.parse(vm.runInContext(`(()=>{
   const kinds={};
   for (const q of questions) kinds[questionKind(q)]=(kinds[questionKind(q)]||0)+1;
@@ -342,9 +342,22 @@ const formChecks=JSON.parse(vm.runInContext(`
     sentenceLabel:responseLabel(verbal.find(q=>q.type==='sentence'),[0]).length>20
   });
 `,sandbox));
-assert.deepEqual(formChecks,{sizes:Array(4).fill([12,15,15,12,15,15]),sentence:6,selectAllReading:6,fiveChoiceSingle:true,fiveChoiceReading:true,
+assert.deepEqual(formChecks,{sizes:Array(5).fill([12,15,15,12,15,15]),sentence:9,selectAllReading:10,fiveChoiceSingle:true,fiveChoiceReading:true,
   longPassages:true,sentenceKeys:true,quantTypes:true,keyPositions:5,prompts:true,sentenceLabel:true});
-console.log('Four mock forms, select-in-passage and select-all reading checks passed.');
+console.log('Five mock forms, select-in-passage and select-all reading checks passed.');
+const realMockChecks=JSON.parse(vm.runInContext(`(()=>{
+  const items=Object.values(assessmentForms[4]).flat();
+  const host=q=>q.source.url.split('/')[2];
+  return JSON.stringify({
+    sourced:items.every(q=>q.source?.author && q.source.year && q.source.url.startsWith('https://')),
+    textbook:items.filter(q=>host(q)==='openstax.org').every(q=>topics[q.topic].area==='Quant' && q.source.note.includes('CC BY 4.0')),
+    books:items.filter(q=>host(q)==='www.gutenberg.org').every(q=>topics[q.topic].area==='Verbal'),
+    counts:[items.filter(q=>host(q)==='openstax.org').length,items.filter(q=>host(q)==='www.gutenberg.org').length],
+    essay:essayPrompts[9].text.includes('John Stuart Mill')
+  });
+})()`,sandbox));
+assert.deepEqual(realMockChecks,{sourced:true,textbook:true,books:true,counts:[42,42],essay:true});
+console.log('Mock 5 sources every question to OpenStax or Project Gutenberg.');
 console.log('Mastery tracing, correctness model, scaled estimates and calculator checks passed.');
 
 async function checkServer(check,{env={},args=[]}={}) {

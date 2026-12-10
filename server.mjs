@@ -17,6 +17,7 @@ const pages = new Map(await Promise.all([
   ['/learner-model.js','text/javascript; charset=utf-8'],
   ['/games.js','text/javascript; charset=utf-8'],
   ['/mock-forms.js','text/javascript; charset=utf-8'],
+  ['/real-mock.js','text/javascript; charset=utf-8'],
   ['/classic-reading.js','text/javascript; charset=utf-8'],
   ['/practice-more.js','text/javascript; charset=utf-8']
 ].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
