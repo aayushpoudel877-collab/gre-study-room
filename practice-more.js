@@ -113,7 +113,6 @@ function questionKind(q){
     if (q.topic==='inference' && !q.source && (!q.passage || q.passage.split(' ').length<90)) return 'Short argument';
     return 'Reading: single answer';
   }
-  if (q.topic==='table') return 'Data Interpretation';
   return q.multiple?'Multiple Choice, select all':'Multiple Choice, one answer';
 }
 // A two-section Verbal drill in the real section sizes: whole public-domain passages plus completions and equivalences.
