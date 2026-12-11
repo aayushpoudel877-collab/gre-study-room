@@ -25,6 +25,9 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 <script src="./real-mock.js"></script>
 <script src="./classic-reading.js"></script>
 <script src="./practice-more.js"></script>
+<script src="./practice-extra.js"></script>
+<script src="./mock-six.js"></script>
+<script src="./strategy-notes.js"></script>
 <script src="./learner-model.js"></script>
 <script src="./vocabulary/target-1.js"></script>
 <script src="./vocabulary/target-2.js"></script>
@@ -83,7 +86,7 @@ const questions = [...[
   ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
-].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry,...classicReading,...morePractice];
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry,...classicReading,...morePractice,...extraPractice];
 // Theme is a device preference: saved choice first, otherwise the system setting.
 function applyTheme(theme){
   document.documentElement.dataset.theme=theme;
@@ -396,6 +399,8 @@ function lesson(topic){
     const card = element('article');
     card.append(element('p',t.area,'label'),element('h1',t.name),element('p',t.rule),element('blockquote',t.example));
     if (learner.language==='English + Nepali') card.append(element('p',t.nepali));
+    const note=strategyNotes.find(item=>item.topic===topic);
+    if (note) card.append(element('h2','Strategy: '+note.title),element('p',note.method),element('p','Common trap: '+note.trap),element('blockquote',note.example));
     const actions = element('div','','actions');
     actions.append(button('Try a question',()=>showQuestion(topic),true));
     const readings=courseIndex.filter(entry=>entry.content.practice===topic);
@@ -589,8 +594,9 @@ function writing(){
   picker.id='essay-prompt';
   learner.essays ||= {};
   learner.essays.schools ||= {draft:learner.essay||'',deadline:learner.writingDeadline||null};
-  const active=essayPrompts.slice(0,5).find(item=>item.id===learner.essayPrompt) || essayPrompts[0];
-  for (const item of essayPrompts.slice(0,5)){
+  const practicePrompts=[...essayPrompts.slice(0,5),...issuePrompts];
+  const active=practicePrompts.find(item=>item.id===learner.essayPrompt) || practicePrompts[0];
+  for (const item of practicePrompts){
     const option=element('option',item.text.split('. ')[0]);
     option.value=item.id;
     option.selected=item.id===active.id;
@@ -628,6 +634,9 @@ function writing(){
   const review=element('details');
   review.append(element('summary','Review your draft'),element('p','Underline your position. Check that each body paragraph has a specific example and explains how it supports your reasoning. Identify the strongest exception, then revise one paragraph before writing a new essay.'));
   card.append(element('h1','Analyze an Issue'),promptLabel,picker,element('blockquote',active.text),clock,start,element('p','Your browser saves a draft for each prompt. The timer leaves editing available for revision.','muted'),label,draft,review);
+  const scoring=element('details');
+  scoring.append(element('summary','How Issue essays are scored'),...essayScoring.map(([score,text])=>element('p',score+': '+text)));
+  card.append(scoring);
   const revision=element('input');
   revision.type='text';
   revision.maxLength=200;

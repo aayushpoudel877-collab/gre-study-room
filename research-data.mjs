@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
 export const resources=[
   {title:'ETS POWERPREP and POWERPREP PLUS',url:'https://www.ets.org/gre/test-takers/general-test/prepare/powerprep.html',owner:'ETS',use:'Official practice and score benchmarking. Keep unseen for readiness checks.',policy:'Link only, no training ingestion.'},
   {title:'ETS Quantitative Reasoning overview and Math Review',url:'https://www.ets.org/gre/test-takers/general-test/prepare/content/quantitative-reasoning.html',owner:'ETS',use:'Exam scope, question formats, math conventions, and official review.',policy:'Link only, no training ingestion.'},
@@ -26,6 +29,9 @@ export const corpus=[
   ['write-task','writing','Issue essays, qualifications and argument scope','Extract the claim and every instruction before planning. Scope a thesis with a reason and a boundary. Each developed example needs a mechanism explaining why it supports the claim, and the qualification must address a genuine competing condition. State what the counterexample changes in your position.'],
   ['write-review','writing','Rubric-based essay revision','Use the draft as evidence. Quote a short relevant phrase, diagnose what the reasoning lacks, and give a concrete revision task. Check thesis coverage, development and examples, organization, and clarity. Address unsupported inferences before fixing cosmetic errors. Score estimates require calibrated human review.']
 ].map(([id,topic,title,body])=>({id,topic,title,body,provenance:'GRE Study Room original teaching note'}));
+// The same strategy notes the app shows on each topic page.
+const strategyNotes=vm.runInNewContext(readFileSync(new URL('./strategy-notes.js',import.meta.url),'utf8')+';strategyNotes');
+corpus.push(...strategyNotes.map(note=>({id:note.id,topic:note.label,title:note.title,body:[note.method,'Common trap: '+note.trap,'Example: '+note.example].join(' '),provenance:'GRE Study Room original strategy note'})));
 
 export const labeledQueries={
   number:['divisor prime exponent perfect square cube','find remainder simultaneous residue conditions','multiples factors or divisibility count','list arithmetic progression and solve modulus','is a positive factor also sixth power','why use prime factorization gcd and lcm'],
