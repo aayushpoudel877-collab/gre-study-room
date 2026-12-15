@@ -1,8 +1,10 @@
 # GRE Study Room
 
-GRE Study Room is a browser-based personal tutor for the GRE General Test. It helps a learner start at their actual level, understand what went wrong, and build toward independent exam performance. The stretch targets are **170 Quant, 170 Verbal, and 6.0 Analytical Writing**. Individual readiness will be tracked through fresh practice, retention, timing, and official practice results.
+Start with a diagnostic, practise a specific question type or take a timed mock exam. The review screen shows where you lost marks. Scheduled reviews bring missed skills back into practice.
 
-**Project status.** The in-app course includes 41 lessons, including five advanced methods lessons, with 60 vocabulary cards and 13 quick references. The practice system tracks 22 skills and offers 383 foundation and intermediate items (42 of them on public-domain texts) across 13 GRE question types plus 28 original advanced problems. Every skill and every question type has at least 14 practice items. Each skill page has a strategy note with a method, a common trap and a worked example. The app also includes a resumable diagnostic, scheduled review, 15 writing prompts with a scoring guide, timed drills, and six full-length mock forms (504 scored mock questions, none shared with practice). The advanced bank has a separate two-section timed drill and remains distinct from the mock banks. Mock results show raw results by section and estimated 130–170 and 0–6 scores. The AI tutor uses free services only and falls back to the built-in notes when they don't answer.
+The course includes 41 lessons, 60 vocabulary cards, 13 quick references and 15 writing prompts. The practice bank covers 22 skills across 13 question types, with 383 foundation and intermediate questions and 28 advanced problems.
+
+The six mock exams use a separate bank of 504 scored questions. Section results include raw scores and unofficial estimates. The tutor falls back to built-in notes when the configured service is unavailable.
 
 ## Run it
 
@@ -12,7 +14,7 @@ docker compose up --build
 
 Then open http://localhost:3000. Without Docker, run `node server.mjs` (Node.js 22 or later, no packages to install). The checks run with `node check.mjs`.
 
-On GitHub you can also choose **Code → Codespaces → Create codespace on main**. On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
+On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
 
 ### AI tutor (free providers only)
 
