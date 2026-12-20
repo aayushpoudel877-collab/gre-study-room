@@ -10,7 +10,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -440,6 +440,21 @@ await checkServer(async base=>{
     ...assetNames.map(path=>fetch(base+'/'+path))
   ]);
   assert.equal(home.status,200);
+  assert.match(home.headers.get('content-security-policy'),/media-src 'self'/);
+  const videos=JSON.parse(vm.runInContext('JSON.stringify(visualLessons)',sandbox));
+  assert.equal(videos.length,5);
+  assert.equal(vm.runInContext("visualValue('area',3)[2]===81&&visualValue('percent',10)[2]===99&&visualValue('mean',6)[2]===75",sandbox),true);
+  for(const v of videos){
+    const url=base+'/media/'+v.id;
+    const partial=await fetch(url+'.mp4',{headers:{Range:'bytes=0-15'}});
+    assert.equal(partial.status,206);
+    assert.equal(Buffer.from(await partial.arrayBuffer()).subarray(4,8).toString(),'ftyp');
+    assert.equal((await fetch(url+'.mp4',{headers:{Range:'bytes=9000000-'}})).status,416);
+    const cc=await (await fetch(url+'.vtt')).text();
+    assert.match(cc,/^WEBVTT/);
+    for(const [,line] of v.chapters)assert.ok(cc.includes(line.split(/(?<=[.?]) /)[0]));
+  }
+  console.log('Visual lesson math, streaming, captions and chapter checks passed.');
   assert.equal(await home.text(),page);
   assert.deepEqual(await status.json(),{tutor:true,ai:false,provider:null,sync:'sqlite'});
   const code='0123456789abcdef0123456789abcdef';

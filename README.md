@@ -6,6 +6,10 @@ The course includes 41 lessons, 60 vocabulary cards, 13 quick references and 15 
 
 The six mock exams use a separate bank of 504 scored questions. The independent mocks show raw counts. The tutor falls back to built-in notes when the configured service is unavailable.
 
+## Visual lessons
+
+Open **Videos** to choose a 42–53 second narrated lesson on percentage changes, weighted averages, area, reading evidence or developing an Issue paragraph. Use captions, click a transcript chapter to replay it, or skip to the activity. The short videos are original illustrated examples with synthetic English narration. Each lesson has an independent checkpoint. Progress, playback position on pause and paragraph drafts use the same private record as the rest of the app. Checkpoints do not affect mock scores.
+
 ## Official practice workbook
 
 Open **ETS** for a companion to [ETS Practice Test 3](https://www.ets.org/gre/test-takers/general-test/prepare/test-prep-accessible-formats.html). Read questions at ETS. Enter option positions from top to bottom in the workbook, using one row per blank for multi-column completions. Submitting locks that section for review. This paper has 35 items per measure. For current adaptive timing and scoring use [POWERPREP](https://www.ets.org/gre/test-takers/general-test/prepare/powerprep.html).

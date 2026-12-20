@@ -16,6 +16,10 @@ const pages = new Map(await Promise.all([
   ...['target-1','target-2','target-3','target-4','review'].map(name=>['/vocabulary/'+name+'.js','text/javascript; charset=utf-8']),
   ['/assessment.js','text/javascript; charset=utf-8'],
   ['/learner-model.js','text/javascript; charset=utf-8'],
+  ['/visual.js','text/javascript; charset=utf-8'],
+  ...['percent','area','mean','reading','issue'].flatMap(name=>[
+    ['/media/'+name+'.mp4','video/mp4'],['/media/'+name+'.vtt','text/vtt; charset=utf-8']
+  ]),
   ['/games.js','text/javascript; charset=utf-8'],
   ['/mock-forms.js','text/javascript; charset=utf-8'],
   ['/real-mock.js','text/javascript; charset=utf-8'],
@@ -185,8 +189,26 @@ createServer(async (req,res)=>{
     return referencePage(res,note.title,'<p>'+escapeHtml(note.body)+'</p><p>'+escapeHtml(note.provenance)+'</p><p><a href="/research">Browse all study sources</a></p>');
   }
   const page = pages.get(path==='/'?'/index.html':path);
+  if (page?.type==='video/mp4' && ['GET','HEAD'].includes(req.method)){
+    const length=page.body.length;
+    const headers={'Content-Type':page.type,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600'};
+    const range=req.headers.range;
+    let start=0,end=length-1;
+    if(range){
+      const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+      if(match?.[1]){
+        start=Number(match[1]);
+        if(match[2])end=Math.min(end,Number(match[2]));
+      }else if(match?.[2])start=Math.max(0,length-Number(match[2]));
+      else start=length;
+      if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+length});return res.end();}
+      headers['Content-Range']='bytes '+start+'-'+end+'/'+length;
+    }
+    res.writeHead(range?206:200,{...headers,'Content-Length':end-start+1});
+    return res.end(req.method==='HEAD'?undefined:page.body.subarray(start,end+1));
+  }
   if (req.method==='GET' && page) {
-    res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+    res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
     res.end(page.body);
     return;
   }

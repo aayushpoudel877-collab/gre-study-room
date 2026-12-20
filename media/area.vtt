@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.715
+A square has side length three.
+
+00:00:02.715 --> 00:00:06.872
+If we double the side, what happens to the area?
+
+00:00:06.872 --> 00:00:08.400
+Look at the grid.
+
+00:00:08.400 --> 00:00:12.753
+Three rows of three tiles cover the original square.
+
+00:00:12.753 --> 00:00:15.300
+Its area is nine square units.
+
+00:00:15.300 --> 00:00:17.243
+Double the width first.
+
+00:00:17.243 --> 00:00:21.617
+There are still three rows, but each holds six tiles.
+
+00:00:21.617 --> 00:00:25.100
+The rectangle has twice the original area.
+
+00:00:25.100 --> 00:00:28.452
+Doubling the height creates six rows of six.
+
+00:00:28.452 --> 00:00:32.700
+The new square holds four copies of the original square.
+
+00:00:32.700 --> 00:00:39.261
+When every length changes by the same factor, area changes by the square of that factor.
+
+00:00:39.261 --> 00:00:41.400
+What if each length triples?
