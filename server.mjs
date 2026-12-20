@@ -21,25 +21,30 @@ const pages = new Map(await Promise.all([
   ['/practice-extra.js','text/javascript; charset=utf-8'],
   ['/mock-six.js','text/javascript; charset=utf-8'],
   ['/strategy-notes.js','text/javascript; charset=utf-8'],
+  ['/reading-lab.js','text/javascript; charset=utf-8'],
   ['/classic-reading.js','text/javascript; charset=utf-8'],
   ['/practice-more.js','text/javascript; charset=utf-8']
 ].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
 const accessToken = process.env.GRE_TUTOR_ACCESS_TOKEN?.trim();
 // Free OpenAI-compatible chat endpoint: Pollinations (no key) by default; Ollama, Groq or a self-hosted adapter by env.
-const aiEnabled=process.env.GRE_AI!=='off';
-const aiUrl=new URL(process.env.GRE_AI_ENDPOINT?.trim()||'https://text.pollinations.ai/openai');
-const aiModel=process.env.GRE_AI_MODEL?.trim()||'openai';
-const aiKey=process.env.GRE_AI_API_KEY?.trim();
+const groq=process.env.GROQ_API_KEY?.trim() && !process.env.GRE_AI_ENDPOINT?.trim();
+const aiEnabled=process.env.GRE_AI!=='off' && Boolean(groq || process.env.GRE_AI_ENDPOINT?.trim());
+const aiUrl=new URL(process.env.GRE_AI_ENDPOINT?.trim()||'https://api.groq.com/openai/v1/chat/completions');
+const aiModel=process.env.GRE_AI_MODEL?.trim()||(groq?'openai/gpt-oss-120b':'openai');
+const aiKey=groq?process.env.GROQ_API_KEY.trim():process.env.GRE_AI_API_KEY?.trim();
 const loopback=['127.0.0.1','localhost','[::1]','host.docker.internal','ollama'];
 if(aiUrl.username || aiUrl.password || aiUrl.hash || !(aiUrl.protocol==='https:' || (aiUrl.protocol==='http:' && loopback.includes(aiUrl.hostname)))){
   throw new Error('GRE_AI_ENDPOINT must be HTTPS or a local http address.');
 }
 const port = Number(process.env.PORT || 3000);
 let spentRequests = 0;
+setInterval(()=>{spentRequests=0;},3600000).unref();
 let inFlight = 0;
 const requestLimit = 60;
 const retrieve=createRetriever(trainTopicModel());
 const store=await openStore();
+const privateWorkspace=process.env.CODESPACES==='true' && Boolean(process.env.CODESPACE_NAME);
+if ((store.kind==='turso' || groq) && !accessToken && !privateWorkspace) throw new Error('Set GRE_TUTOR_ACCESS_TOKEN before using cloud services.');
 const notesById=new Map(corpus.map(note=>[note.id,note]));
 const wordNotes=new Map(vocabulary.targetCards.map(card=>[card.term,vocabulary.vocabReference(card)]));
 for(const note of wordNotes.values()) notesById.set(note.id,note);
@@ -124,7 +129,7 @@ async function coach(input) {
     const response=await fetch(aiUrl.href,{
       method:'POST',redirect:'error',
       headers:{'Content-Type':'application/json',...(aiKey?{Authorization:'Bearer '+aiKey}:{})},
-      body:JSON.stringify({model:aiModel,messages,max_tokens:900,temperature:0.2}),
+      body:JSON.stringify({model:aiModel,messages,...(groq?{max_completion_tokens:2200,reasoning_effort:'low'}:{max_tokens:900}),temperature:0.2}),
       signal:AbortSignal.timeout(60000)
     });
     if(!response.ok) throw new Error('AI response '+response.status);
@@ -150,7 +155,7 @@ createServer(async (req,res)=>{
     res.end('Sign in to GRE Study Room.');
     return;
   }
-  if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:true,ai:aiEnabled,provider:aiEnabled?aiUrl.hostname:null,sync:store.kind});
+  if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:true,ai:aiEnabled,provider:aiEnabled?aiUrl.hostname:null,sync:store.kind,...(groq&&aiEnabled?{model:aiModel}:{})});
   if (req.method==='GET' && path==='/research'){
     const catalog=resources.map(item=>'<li><a href="'+escapeHtml(item.url)+'">'+escapeHtml(item.title)+'</a> · '+escapeHtml(item.owner)+'<br>'+escapeHtml(item.use)+' '+escapeHtml(item.policy)+'</li>').join('');
     const notes=corpus.map(note=>'<li><a href="/notes/'+note.id+'">'+escapeHtml(note.title)+'</a></li>').join('');
@@ -168,8 +173,10 @@ createServer(async (req,res)=>{
     return;
   }
   if (path?.startsWith('/api/progress/')){
-    // The 32-hex sync code is the only key, so it acts as the learner's secret; nothing else identifies them.
-    const id=path.slice('/api/progress/'.length);
+    if (store.kind==='unconfigured') return json(res,503,{error:'Connect Turso before saving.'});
+    // The authenticated personal workspace shares one record across devices.
+    const key=path.slice('/api/progress/'.length);
+    const id=key==='me' && (accessToken || privateWorkspace) ? '00000000000000000000000000000000' : key;
     if (!validSyncId(id)) return json(res,400,{error:'Invalid sync code.'});
     if (req.method==='GET'){
       try { const row=await store.get(id); return row?json(res,200,{updated:row.updated,data:JSON.parse(row.data)}):json(res,404,{error:'No progress saved for this code.'}); }
@@ -186,8 +193,11 @@ createServer(async (req,res)=>{
       const parsed=JSON.parse(body);
       if (!parsed || typeof parsed!=='object' || Array.isArray(parsed) || !Array.isArray(parsed.attempts)) throw new Error('shape');
     } catch { return json(res,400,{error:'Send your saved progress as JSON under 2 MB.'}); }
-    const updated=Date.now();
-    try { await store.put(id,body,updated); return json(res,200,{updated}); }
+    const expected=Number(req.headers['x-progress-version']??0);
+    if (!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER) return json(res,400,{error:'Invalid revision.'});
+    const updated=Math.max(Date.now(),expected+1);
+    try {
+      if (!await store.put(id,body,updated,expected)) return json(res,409,{error:'A different tab saved a newer copy.'}); return json(res,200,{updated}); }
     catch { return json(res,503,{error:'Progress storage is unavailable.'}); }
   }
   if (req.method!=='POST' || path!=='/api/tutor') return json(res,404,{error:'Page not found.'});

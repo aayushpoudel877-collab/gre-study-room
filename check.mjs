@@ -10,7 +10,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'games.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'reading-lab.js','games.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -238,10 +238,13 @@ assert.deepEqual(modelChecks,{
   topScore:{score:170,low:166,high:170},lowRouteCap:163,floor:130,routeMatters:true,
   essays:[0,1,6,2.5],calc:[14,20,-1.5,1,null,null,null]
 });
+assert.equal(vm.runInContext(`Array.from({length:100},(_,i)=>newAssessment('mock',questions,1,i%6)).every(m=>m.sections.length===5 && m.sections[0].id==='essay' && m.sections.reduce((n,s)=>n+s.minutes,0)===118 && !m.sections.some(s=>s.unscored))`,sandbox),true);
+assert.equal(vm.runInContext(`readingSets().flatMap(s=>s.items).length===classicReading.length+18 && closeReadings.every(s=>s.items.every(q=>topics[q.topic] && gradeQuestion(q,q.key)))`,sandbox),true);
+assert.doesNotMatch(script,/localStorage\.setItem/);
 const layoutChecks=JSON.parse(vm.runInContext(`
   let seed=7;
   const random=()=>(seed=(seed*48271)%2147483647)/2147483647;
-  const layouts=Array.from({length:400},()=>mockLayout(random));
+  const layouts=Array.from({length:400},()=>mockLayout(random,true));
   const shuffled=newAssessment('mock',questions,100,0,['essay','qx','q1','v1','q2','v2'],random);
   const unscored=shuffled.sections[1];
   for(const section of shuffled.sections){
@@ -408,7 +411,7 @@ async function checkServer(check,{env={},args=[]}={}) {
   await once(socket,'close');
   const child=spawn(process.execPath,[...args,'server.mjs'],{
     cwd:new URL('.',import.meta.url),
-    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',GRE_DB_PATH:':memory:',TURSO_DATABASE_URL:'',...env}
+    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',GRE_DB_PATH:':memory:',TURSO_DATABASE_URL:'',TURSO_AUTH_TOKEN:'',GROQ_API_KEY:'',CODESPACES:'',...env}
   });
   try {
     await Promise.race([
@@ -434,6 +437,10 @@ await checkServer(async base=>{
   assert.equal((await fetch(progressUrl,{method:'PUT',body:'{"attempts":5}'})).status,400);
   assert.equal((await fetch(progressUrl,{method:'PUT',body:JSON.stringify({attempts:[{id:'p1'}],savedAt:7})})).status,200);
   assert.deepEqual((await (await fetch(progressUrl)).json()).data,{attempts:[{id:'p1'}],savedAt:7});
+  const version=(await (await fetch(progressUrl)).json()).updated;
+  const put=()=>fetch(progressUrl,{method:'PUT',headers:{'X-Progress-Version':String(version)},body:JSON.stringify({attempts:[]})});
+  assert.equal((await put()).status,200);
+  assert.equal((await put()).status,409);
   assert.equal(disabled.status,415);
   const offline=await (await fetch(base+'/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({mode:'coach',text:'How do I count conditioned outcomes?',topic:'Conditional probability given at least one'})})).json();

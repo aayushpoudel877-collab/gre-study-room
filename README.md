@@ -16,27 +16,15 @@ Then open http://localhost:3000. Without Docker, run `node server.mjs` (Node.js 
 
 On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
 
-### AI tutor (free providers only)
+### Personal cloud workspace
 
-The tutor sends chat requests to one OpenAI-compatible endpoint. Nothing in the app calls a paid API.
+Keep port 3000 private. One server holds one learner profile. Everyone with access to the workspace can see the same progress. Use only trusted code and keep repository write access restricted. Restart an existing Codespace after adding secrets.
 
-| Setting | Default | Notes |
-| --- | --- | --- |
-| `GRE_AI_ENDPOINT` | `https://text.pollinations.ai/openai` | Pollinations needs no key. For Ollama use `http://localhost:11434/v1/chat/completions` (or `http://host.docker.internal:11434/...` from Docker). For Groq's free tier use `https://api.groq.com/openai/v1/chat/completions`. |
-| `GRE_AI_MODEL` | `openai` | The model name the endpoint expects, for example `llama3.1` on Ollama. |
-| `GRE_AI_API_KEY` | empty | Only for endpoints that need a key, such as Groq. Set it as an environment variable; the browser never sees it. |
-| `GRE_AI` | on | Set to `off` to skip AI calls. The tutor then answers with the matching study notes. |
-
-The free Pollinations tier is shared and sometimes rate-limited. When the endpoint fails, times out, or returns a quota notice, the server answers with the retrieved study notes and the page says so. The tutor sends the learner's question, the current exercise and a short summary of recent answers (or the essay draft) to the configured service. To put the app on a public host, set a random `GRE_TUTOR_ACCESS_TOKEN` and sign in as `student` with that token. Learning records and drafts stay in the browser unless the learner turns on sync.
-
-### Progress sync and the database
-
-On the Progress page, "Turn on sync" saves the learner's progress to the server's database under a random 32-character code. Entering that code on another device loads the same progress. The code is the only key, so anyone who has it can read and change that progress; the page says so.
-
-| Setting | Default | Notes |
-| --- | --- | --- |
-| `GRE_DB_PATH` | `./data/progress.db` | A SQLite file, using the SQLite built into Node 22.13 or later. Nothing to install or pay for. Docker keeps it in the `progress` volume. |
-| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | empty | Set both to store progress in a free Turso database (hosted SQLite) instead of the local file. Create the database and token in your own Turso account; the server talks to Turso over HTTPS, so no driver is needed. |
+- Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN as Codespaces secrets for a dedicated database. Outside Codespaces also set GRE_TUTOR_ACCESS_TOKEN and sign in as student over HTTPS. Never expose the port publicly without authentication.
+- Progress, mock answers, drafts and review schedules are saved in Turso. If storage is unconfigured the app opens a temporary preview. A previous browser record can be copied once from Progress when the cloud profile is empty. The app never deletes old data.
+- Wait for “Saved to Turso” before closing. Work on one device at a time. If another tab has already saved, copy out any drafts before reloading. The server rejects stale revisions and records over 2 MB.
+- GROQ_API_KEY enables openai/gpt-oss-120b. Set GRE_AI=off to use only built-in study notes. GRE_AI_MODEL overrides the model. A custom GRE_AI_ENDPOINT uses GRE_AI_API_KEY independently. Check provider quotas before use. When you ask the tutor, your question, exercise and study context or submitted draft are sent to the provider. Keys stay on the server.
+- Open Reading for six new original arguments and 42 questions on published prose. Choose a passage or retry previously missed items. The explanations follow your attempt. Use Tests for timed sessions without coaching.
 
 ## What the learner should experience
 
@@ -51,7 +39,7 @@ For example, if a learner treats a 20% discount followed by a 25% increase as a 
 
 ## Study inside the app
 
-Open **Learn** and choose a course area, search for a topic, or resume the last unfinished lesson. Every lesson contains concept notes, a worked example, a common mistake, and a self-check with an explanation. Lessons link to the relevant practice skill, Writing, or timed tests. Mark a lesson complete when you finish. Course and vocabulary progress are saved in the current browser.
+Open **Learn** and choose a course area, search for a topic, or resume the last unfinished lesson. Every lesson contains concept notes, a worked example, a common mistake, and a self-check with an explanation. Lessons link to the relevant practice skill, Writing, or timed tests. Mark a lesson complete when you finish. Course and vocabulary progress are saved in the connected cloud profile.
 
 | Course area | Material included |
 | --- | --- |
@@ -66,9 +54,9 @@ All course text, examples, and self-checks are included in `learning.js` and wor
 
 Open **Learn → Vocabulary cards** for the Target Vocabulary deck. The source file named `GRE_Vocab_28_Page_Target.pdf` contains 29 actual PDF pages. The import preserves 1,205 numbered entries and adds 112 separately defined related terms. Repeated headwords are combined into 1,297 cards with their alternate senses and source notes. You can search words and meanings, filter by PDF page, or review matching words as a session. Source numbering has gaps and repeats, so page and entry references are retained as printed.
 
-Each session picks due cards before new cards. Attempt the answer before revealing it. Rate recall **Again** (10 minutes), **Hard** (4 hours), or **Got it** (1 to 120 days as successful reviews accumulate). Reviews prioritize the weaker direction for each word, and the progress counter shows words recalled both ways. The original starter cards remain accessible. Progress is stored in the browser. When a tutor provider is configured, **Ask about this word’s usage** grounds its answer in the target card’s English meanings and page reference.
+Each session picks due cards before new cards. Attempt the answer before revealing it. Rate recall **Again** (10 minutes), **Hard** (4 hours), or **Got it** (1 to 120 days as successful reviews accumulate). Reviews prioritize the weaker direction for each word, and the progress counter shows words recalled both ways. The original starter cards remain accessible. Progress uses the same cloud profile. When a tutor provider is configured, **Ask about this word’s usage** grounds its answer in the target card’s English meanings and page reference.
 
-After revealing an answer, use **Make it stick** to link the word to a mental image or a sentence. The deck includes 24 worked memory cues, and every card can save your own cue in the current browser. **Cover answer and try again** lets you retrieve the answer once more on the same card. Rate your first attempt to keep the next review date tied to your unassisted recall.
+After revealing an answer, use **Make it stick** to link the word to a mental image or a sentence. The deck includes 24 worked memory cues, and every card can save your own cue in the connected cloud profile. **Cover answer and try again** lets you retrieve the answer once more on the same card. Rate your first attempt to keep the next review date tied to your unassisted recall.
 
 The source notes preserve the supplied text, so they can differ from edited study meanings. Targeted corrections cover some obvious spelling and meaning errors. Entries were not individually checked against a dictionary, so consult the page reference when a gloss is unclear.
 
@@ -107,7 +95,7 @@ Serve the vetted adapter over a trusted HTTPS endpoint or on the same host's loo
 | Verbal Reasoning | 12 questions in 18 minutes, then 15 in 23 minutes | Vocabulary in context, passage structure, arguments, inference, text completion with one to three blanks, and sentence equivalence. Include longer passages and their associated questions. |
 | Analytical Writing | One 30-minute Analyze an Issue task, presented first | Move from outlining to timed essays. Teach position, reasoning, examples, qualifications, organization, and clear writing. Give feedback anchored to the draft and ask the learner to revise a specific passage. |
 
-The six mock forms follow the format ETS has used since September 22, 2023: about 1 hour 58 minutes, the Issue essay first, then two Verbal and two Quant sections. As on the real test, the order after the essay is random. Each measure's first section always comes before its second, and one unscored section (12 Verbal or 12 Quant questions) appears at a random point after the essay. Section headers show only the measure and "Section 3 of 6", so you can't tell which section is unscored until the review. The unscored questions come from the practice bank, so the mock forms stay unseen, and they don't count toward the estimates. The second section of each measure depends on the first: 8 or more correct out of 12 gives the harder second section. The test screen has the same tools as the real one: Mark, Review (a list of every question in the section, showing which are answered and marked, where you can jump to any of them), Back, Next, and Hide Time. Within a section you can skip questions and come back to them. Each section submits itself when its clock runs out, and the clock keeps running if you leave the page. Quant sections open with Quantitative Comparison questions, followed by five-option multiple choice, numeric entry, a select-all question and a data table. The Quant calculator works like the one on the test: four operations with order of operations, parentheses, square root, sign change, memory keys, and **Transfer display** to copy the result into a numeric-entry box.
+The six mock forms follow the format ETS has used since September 22, 2023: about 1 hour 58 minutes, the Issue essay first, then two Verbal and two Quant sections. As on the real test, the order after the essay is random. Each measure's first section always comes before its second. The optional endurance setting adds a hidden, unscored practice section. The second section of each measure depends on the first: 8 or more correct out of 12 gives the harder second section. The test screen has the same tools as the real one: Mark, Review (a list of every question in the section, showing which are answered and marked, where you can jump to any of them), Back, Next, and Hide Time. Within a section you can skip questions and come back to them. Each section submits itself when its clock runs out, and the clock keeps running if you leave the page. Quant sections open with Quantitative Comparison questions, followed by five-option multiple choice, numeric entry, a select-all question and a data table. The Quant calculator works like the one on the test: four operations with order of operations, parentheses, square root, sign change, memory keys, and **Transfer display** to copy the result into a numeric-entry box.
 
 Mocks 3 and 4 add Reading Comprehension in every format ETS lists: single-answer questions with five choices, select-all questions with three choices, and select-in-passage questions, where you click the sentence that fits the description. They also have longer multi-paragraph passages, five-choice single-blank Text Completion, and short arguments that ask what would weaken, strengthen, or be assumed. Each Quant section has Quantitative Comparison, five-choice multiple choice, a select-all question, numeric entry, and two questions on a shared data table. Mocks 1 and 2 were brought up to the same format: their single-blank completions now have five choices, and each of their six verbal sections opens with a longer passage that has a five-choice question, a select-all question and a select-in-passage question. Their other reading questions still have four choices.
 
@@ -191,9 +179,9 @@ The learner controls when to request a hint or see the full explanation. During 
 | Hosted teaching agent | Handles hard explanations, context-aware hints, bilingual coaching, essay feedback, and cited research. It receives the current exercise and the context needed for the learner’s request. Provider keys stay on the server. |
 | Reviewed content bank | Publishes versioned lessons, answer keys, explanations, assessment forms, and tagged original questions. It defines what the learner can be assessed on. |
 
-**Model strategy.** The tutor uses free OpenAI-compatible endpoints only: Pollinations by default, Ollama on your own machine, or Groq's free tier. Keep the provider replaceable and compare models on the same held-out GRE questions, essay samples, and tutoring conversations. Track factual correctness, hint quality, clarity in English and Nepali, citation quality, latency, and whether the learner gets a fresh follow-up question right.
+**Model strategy.** The default configured provider is Groq with GPT-OSS 120B. Keep the provider replaceable and compare models on the same held-out GRE questions, essay samples, and tutoring conversations. Track factual correctness, hint quality, clarity in English and Nepali, citation quality, latency, and whether the learner gets a fresh follow-up question right.
 
-**Deployment.** Ship a browser-only interface through a private GitHub Codespaces preview during development. Start with browser-local progress. Add export and import before adding optional account-based sync. Keep provider access behind the server and make it clear when a question or essay draft is sent to a hosted provider. Provide a useful fallback lesson when a model call fails or the budget is exhausted.
+**Deployment.** Ship a browser-only interface through a private GitHub Codespaces preview during development. Use the private Turso profile for persistence. Keep provider access behind the server and make it clear when a question or essay draft is sent to a hosted provider. Provide a useful fallback lesson when a model call fails or the budget is exhausted.
 
 ## Internet research and question quality
 

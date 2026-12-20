@@ -16,6 +16,7 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 .vocab-card{margin:1rem 0;padding:0;background:transparent}.vocab-face{background:var(--green);color:#fffdf3;border-radius:.85rem;padding:clamp(1.15rem,4vw,2rem);overflow-wrap:anywhere}.vocab-face h3{margin:0;color:#fffdf3}.vocab-kicker{font:650 .91rem/1.35 system-ui,sans-serif;letter-spacing:.025em;color:#deeadc;margin:0 0 .75rem}.vocab-face .vocab-word,.vocab-card .vocab-word{font-family:system-ui,'Segoe UI',sans-serif;font-size:clamp(2.45rem,7vw,4.35rem);font-weight:680;letter-spacing:.01em;line-height:1.12;margin:.5rem 0 .25rem;overflow-wrap:anywhere}.vocab-meaning{font-family:system-ui,'Segoe UI',sans-serif;font-size:clamp(1.24rem,3.1vw,1.65rem);font-weight:475;line-height:1.55;margin:.65rem 0;overflow-wrap:anywhere}.vocab-meaning li+li{margin-top:.55rem}.vocab-reveal{border:1px solid var(--line);border-radius:.8rem;background:var(--surface);padding:clamp(1rem,3vw,1.4rem);margin-top:1rem}.vocab-reveal h4,.vocab-memory h4{font:650 1.06rem/1.35 system-ui,sans-serif;margin:.15rem 0 .5rem}.vocab-memory{background:var(--tint);border-radius:.65rem;padding:.95rem 1.1rem;margin-top:1rem}.vocab-memory p{font-size:1.05rem;line-height:1.55}.vocab-quiz-input{font-size:1.12rem;padding:.75rem;border-radius:.45rem;border:1px solid var(--border);background:var(--control)}.vocab-typing{font-size:1rem;font-weight:600}.vocab-results summary{font-size:1.2rem;font-weight:650;overflow-wrap:anywhere}.vocab-try-bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.vocab-hidden[hidden]{display:none}.vocab-quiet{font-size:.93rem;color:var(--muted)}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav><span id="focus-badge" class="muted" role="status"></span><button type="button" class="theme-toggle" id="theme-toggle"></button></div></header>
+<div id="cloud-state" role="status" class="muted" style="padding:.5rem 4%;text-align:right"></div>
 <main id="main" tabindex="-1"></main>
 <script src="./curriculum.js"></script>
 <script src="./learning.js"></script>
@@ -34,6 +35,7 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 <script src="./vocabulary/target-3.js"></script>
 <script src="./vocabulary/target-4.js"></script>
 <script src="./vocabulary/review.js"></script>
+<script src="./reading-lab.js"></script>
 <script src="./games.js"></script>
 <script>
 'use strict';
@@ -87,7 +89,6 @@ const questions = [...[
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
 ].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry,...classicReading,...morePractice,...extraPractice];
-// Theme is a device preference: saved choice first, otherwise the system setting.
 function applyTheme(theme){
   document.documentElement.dataset.theme=theme;
   const toggle=document.getElementById('theme-toggle');
@@ -96,89 +97,90 @@ function applyTheme(theme){
     toggle.setAttribute('aria-label','Switch to '+(theme==='dark'?'light':'dark')+' mode');
   }
 }
-{
-  let saved=null;
-  try { saved=localStorage.getItem('gre-theme'); } catch {}
-  applyTheme(saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light'));
-  document.getElementById('theme-toggle')?.addEventListener('click',()=>{
-    const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
-    try { localStorage.setItem('gre-theme',next); } catch {}
-    applyTheme(next);
-  });
+applyTheme(window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.getElementById('theme-toggle')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+const learner = {attempts:[],language:'English',essay:'',diagnostic:null,writingDeadline:null};
+let storageAvailable=false, revision=0, dirty=false, writingCloud=false, pendingSave, conflict=false;
+const cloudPath='./api/progress/me';
+const notice=document.getElementById('cloud-state');
+function cloudNotice(message,retry){
+  if (!notice) return;
+  notice.replaceChildren(message);
+  if (retry) notice.append(' ',button('Retry',retry));
 }
-const storageKey = 'gre-study-room-v1';
-function load(){
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && Array.isArray(saved.attempts)) return saved;
-  } catch {}
-  return {attempts:[],language:'English',essay:'',diagnostic:null,writingDeadline:null};
-}
-const learner = load();
-let storageAvailable = true;
-let syncPush;
 function save(){
   learner.savedAt=Date.now();
-  try { localStorage.setItem(storageKey,JSON.stringify(learner)); }
-  catch { storageAvailable = false; }
-  if (!syncCode() || !['http:','https:'].includes(location.protocol)) return;
-  clearTimeout(syncPush);
-  syncPush=setTimeout(()=>fetch('./api/progress/'+syncCode(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(learner)}).catch(()=>{}),3000);
+  if (!storageAvailable) return;
+  dirty=true;
+  if (!pendingSave && !writingCloud && !conflict){
+    cloudNotice('Saving…');
+    pendingSave=setTimeout(pushCloud,550);
+  }
 }
-function syncCode(){ try { return localStorage.getItem('gre-sync'); } catch { return null; } }
-// Pull saved progress for this sync code; the newer copy wins unless the learner asked for the saved copy.
-async function syncPull(code,force=false){
-  const response=await fetch('./api/progress/'+code);
-  if (response.status===404) return 'empty';
-  if (!response.ok) throw new Error('unavailable');
-  const {data}=await response.json();
-  if (!force && (data.savedAt||0)<=(learner.savedAt||0)) return 'local';
-  for (const key of Object.keys(learner)) delete learner[key];
-  Object.assign(learner,data);
-  localStorage.setItem(storageKey,JSON.stringify(learner));
-  return 'remote';
+async function pushCloud(){
+  clearTimeout(pendingSave);
+  pendingSave=null;
+  if (!dirty || writingCloud || conflict || !storageAvailable) return;
+  writingCloud=true;
+  dirty=false;
+  try {
+    const response=await fetch(cloudPath,{method:'PUT',headers:{'Content-Type':'application/json','X-Progress-Version':String(revision)},body:JSON.stringify(learner),signal:AbortSignal.timeout(20000)});
+    if (response.status===409){
+      conflict=dirty=true;
+      cloudNotice('Another tab saved changes. Your work here is unsaved. Copy any draft before reloading.');
+      return;
+    }
+    if (!response.ok) throw Error();
+    revision=(await response.json()).updated;
+    if (!dirty) cloudNotice('Saved to Turso');
+    else pendingSave=setTimeout(pushCloud,300);
+  } catch {
+    dirty=true;
+    cloudNotice('Unsaved changes. Keep this tab open.',pushCloud);
+  } finally {writingCloud=false;}
 }
+window.addEventListener('beforeunload',event=>{
+  if (dirty||writingCloud){event.preventDefault();event.returnValue=true;}
+});
 function syncCard(){
   const box=element('section');
-  box.append(element('h2','Sync across devices'));
-  if (!['http:','https:'].includes(location.protocol)){ box.append(element('p','Sync needs the study room server (npm start).','muted')); return box; }
-  const status=element('p','','status-line');
-  status.setAttribute('aria-live','polite');
-  const code=syncCode();
-  if (code){
-    box.append(element('p','Sync is on. Your progress is saved in the server database. To continue on another device, enter this code there. Keep it private: anyone with it can read and change your progress.'),element('p',code,'answer'),
-      button('Turn off sync on this device',()=>{localStorage.removeItem('gre-sync');go('Progress')}));
-  } else {
-    const label=element('label','Code from another device');
-    const input=element('input');
-    input.id='sync-code';
-    input.autocomplete='off';
-    label.append(input);
-    box.append(element('p','Save your progress to the server database so you can continue on another device.','muted'),
-      button('Turn on sync',()=>{
-        const bytes=crypto.getRandomValues(new Uint8Array(16));
-        localStorage.setItem('gre-sync',[...bytes].map(b=>b.toString(16).padStart(2,'0')).join(''));
-        save();
-        go('Progress');
-      },true),label,
-      button('Use this code',async()=>{
-        const entered=input.value.trim().toLowerCase();
-        if (!/^[a-f0-9]{32}$/.test(entered)){ status.textContent='A sync code has 32 letters and digits.'; return; }
-        try {
-          const result=await syncPull(entered,true);
-          if (result==='empty'){ status.textContent='No progress is saved under that code.'; return; }
-          localStorage.setItem('gre-sync',entered);
-          save();
-          go('Progress');
-        } catch { status.textContent='The server could not load that code. Try again.'; }
-      }));
+  box.append(element('h2','Study records'),element('p',storageAvailable?'One private Turso profile across your devices. Use one tab at a time.':'Preview only. Nothing in this session will be saved.'));
+  if (storageAvailable && !revision && !dirty && !writingCloud){
+    let old;
+    try { old=JSON.parse(localStorage.getItem('gre-study-room-v1')); } catch {}
+    if (Array.isArray(old?.attempts)) box.append(button('Import previous browser progress',()=>{
+      if (revision || dirty || writingCloud || !confirm('Copy your previous progress and drafts to Turso? The old copy will remain on this device.')) return;
+      Object.assign(learner,old);
+      save();
+      go('Progress');
+    }));
   }
-  box.append(status);
   return box;
+}
+async function boot(){
+  cloudNotice('Connecting to your study room…');
+  try {
+    const status=await connected;
+    if (status?.sync==='turso'){
+      const response=await fetch(cloudPath,{signal:AbortSignal.timeout(20000)});
+      if (response.ok){
+        const row=await response.json();
+        if (!Array.isArray(row.data?.attempts)) throw Error();
+        Object.assign(learner,row.data);
+        revision=row.updated;
+      } else if(response.status!==404) throw Error();
+      storageAvailable=true;
+      cloudNotice('Turso connected');
+      document.addEventListener('visibilitychange',()=>{if(document.hidden) pushCloud();});
+    } else cloudNotice('Preview only · Progress will be lost when you leave. Connect Turso to save.');
+    go('Today');
+  } catch {
+    cloudNotice('Could not load your cloud record. Reload before studying.',()=>location.reload());
+  }
 }
 const main = document.querySelector('main');
 const nav = document.querySelector('nav');
-const views = ['Today','Learn','Practice','Writing','Tests','Progress','Resources'];
+const views = ['Today','Learn','Reading','Practice','Writing','Tests','Progress','Resources'];
 let view = 'Today';
 let timer;
 let visit = 0;
@@ -511,7 +513,7 @@ function diagnosticResults(){
 async function tutorStatus(){
   if (!['http:','https:'].includes(location.protocol)) return false;
   try {
-    const response=await fetch('./api/status');
+    const response=await fetch('./api/status',{signal:AbortSignal.timeout(15000)});
     return response.ok ? await response.json() : false;
   } catch { return false; }
 }
@@ -529,7 +531,7 @@ function tutorPanel(card,context,readEssay){
     const label=element('label','What are you stuck on?');
     label.append(field);
     if (!readEssay) form.append(label);
-    form.append(element('p',available.ai?'Sent to '+available.provider+', a free AI service: '+(readEssay?'your current draft.':'your question, the current exercise, recent messages and a short study summary.'):'The AI service is switched off, so answers come from the built-in study notes.','muted'));
+    form.append(element('p',available.ai?'Sent to '+available.provider+(available.model?' ('+available.model+')':'')+' · '+(readEssay?'your current draft.':'your question, the current exercise, recent messages and a short study summary.'):'The AI service is switched off, so answers come from the built-in study notes.','muted'));
     const send=element('button',context.mode==='debrief'?'Get my study plan':readEssay?'Review draft':'Ask for guidance','primary');
     const transcript=element('div','','coach-thread');
     transcript.setAttribute('role','log');
@@ -633,7 +635,7 @@ function writing(){
   timer=setInterval(tick,500);
   const review=element('details');
   review.append(element('summary','Review your draft'),element('p','Underline your position. Check that each body paragraph has a specific example and explains how it supports your reasoning. Identify the strongest exception, then revise one paragraph before writing a new essay.'));
-  card.append(element('h1','Analyze an Issue'),promptLabel,picker,element('blockquote',active.text),clock,start,element('p','Your browser saves a draft for each prompt. The timer leaves editing available for revision.','muted'),label,draft,review);
+  card.append(element('h1','Analyze an Issue'),promptLabel,picker,element('blockquote',active.text),clock,start,element('p','Each prompt has its own draft. The timer leaves editing available for revision.','muted'),label,draft,review);
   const scoring=element('details');
   scoring.append(element('summary','How Issue essays are scored'),...essayScoring.map(([score,text])=>element('p',score+': '+text)));
   card.append(scoring);
@@ -685,12 +687,19 @@ function tests(){
     card.append(element('p',learner.assessment.mode==='mock'?'You have a mock in progress.':'You have a drill in progress.'),
       button('Resume test',openAssessment,true));
   } else {
-    card.append(element('p','Build pacing with a 15-minute mixed drill, or with two real-length Verbal sections (12 questions in 18 minutes, then 15 in 23) whose passages come from published books. Or take a full-length practice test: the 1 hour 58 minute exam plus one unscored section, in a random order after the essay, as on the real GRE. You are not told which section is unscored. The clock runs even if you leave the page. Mock 5 uses only published material: its Quant problems come from OpenStax textbooks and its Verbal sentences and passages from public-domain books, each with a link to the source.'));
+    card.append(element('p','Full test · 1 hour 58 minutes · 54 questions and one Issue essay.'),
+      element('p','Writing comes first (30 min). Verbal has 12 + 15 questions (18 + 23 min). Quant has 12 + 15 (21 + 26 min). Each second section adapts to your first. Scores are practice estimates.'),
+      element('p','Review and change answers within a section. The clock keeps running if you leave. Mock 5 uses published source material.'));
+    const extra=element('input');
+    extra.type='checkbox';
+    const extraLabel=element('label');
+    extraLabel.append(extra,' Add one unscored endurance section (+18 or 21 min)');
+    card.append(extraLabel);
     const actions=element('div','','actions');
     for (const [mode,title,form] of [['drill','Start mixed drill',0],['advanced','Start advanced drill',0],['prose','Start real-prose Verbal sections',0],
       ...assessmentForms.map((bank,index)=>['mock','Start mock '+(index+1)+((learner.completedForms||[]).includes(index)?' again':''),index])]){
       actions.append(button(title,()=>{
-        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():mode==='prose'?proseDrillItems(questions):mode==='mock'?questions:[],Date.now(),form);
+        learner.assessment=newAssessment(mode,mode==='drill'?drillBank():mode==='prose'?proseDrillItems(questions):mode==='mock'?questions:[],Date.now(),form,mode==='mock'?mockLayout(Math.random,extra.checked):null);
         if(mode==='mock') learner.assessment.essayPrompt=essayPrompts[5+form].text;
         save();
         openAssessment();
@@ -788,6 +797,7 @@ function openAssessment(){
     // Mock headers show only the measure, so the unscored section looks like any other, as on the real test.
     const title=element('h1',session.mode==='mock'?section.title.split(' · ')[0]:section.title);
     card.append(title);
+    if (session.mode==='mock') nav.replaceChildren(button('Leave test · timer continues',()=>go('Tests')));
     if (session.mode==='mock') card.append(element('p','Section '+(session.current+1)+' of '+session.sections.length,'muted'));
     if (!section.deadline){
       card.append(element('p',section.items.length+' questions · '+section.minutes+' minutes'));
@@ -809,10 +819,12 @@ function openAssessment(){
       save();
     };
     const finish=button('Submit section',()=>{
-      if (window.confirm('Submit this section? Your answers will be locked.')) completeSection(session);
+      const remaining=section.items.filter(q=>!answered(q,section.answers[q.id])).length;
+      if (window.confirm((remaining?remaining+' unanswered. ':'')+'Submit this section? Your answers will be locked.')) completeSection(session);
     });
     const tick=()=>{
       const seconds=Math.max(0,Math.ceil((section.deadline-Date.now())/1000));
+      if(seconds<=300){clock.hidden=false;clock.style.fontWeight='700';}
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining';
       if (seconds===0) completeSection(session);
     };
@@ -825,6 +837,8 @@ function openAssessment(){
     if (section.id==='essay'){
       const draft=element('textarea');
       draft.id='test-essay';
+      draft.spellcheck=false;
+      draft.setAttribute('autocorrect','off');
       draft.maxLength=11000;
       draft.value=section.essay||'';
       draft.addEventListener('input',()=>{
@@ -958,7 +972,7 @@ function assessmentResults(session){
     }
     for (const section of session.sections){
       card.append(element('h2',section.title));
-      if (section.unscored) card.append(element('p','This section did not count toward the estimates, just as the unscored section on the real test does not count.','muted'));
+      if (section.unscored) card.append(element('p','Optional endurance section excluded from estimates.','muted'));
       if (section.id==='essay'){
         card.append(element('blockquote',session.essayPrompt),element('p',section.essay||'No draft submitted.','answer'));
         if (section.essay) tutorPanel(card,{mode:'essay',prompt:session.essayPrompt},()=>section.essay);
@@ -1722,8 +1736,7 @@ function studyGoals(){
   panel.append(form,confirmation);
   return panel;
 }
-const pages={Today:today,Learn:learning,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
-go('Today');
-if (syncCode() && ['http:','https:'].includes(location.protocol)) syncPull(syncCode()).then(result=>{ if (result==='remote') go(view); }).catch(()=>{});
+const pages={Today:today,Reading:readingLab,Learn:learning,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
+if (notice) boot();
 </script>
 </html>
