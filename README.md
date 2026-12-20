@@ -4,7 +4,16 @@ Start with a diagnostic, practise a specific question type or take a timed mock 
 
 The course includes 41 lessons, 60 vocabulary cards, 13 quick references and 15 writing prompts. The practice bank covers 22 skills across 13 question types, with 383 foundation and intermediate questions and 28 advanced problems.
 
-The six mock exams use a separate bank of 504 scored questions. Section results include raw scores and unofficial estimates. The tutor falls back to built-in notes when the configured service is unavailable.
+The six mock exams use a separate bank of 504 scored questions. The independent mocks show raw counts. The tutor falls back to built-in notes when the configured service is unavailable.
+
+## Official practice workbook
+
+Open **ETS** for a companion to [ETS Practice Test 3](https://www.ets.org/gre/test-takers/general-test/prepare/test-prep-accessible-formats.html). Read questions at ETS. Enter option positions from top to bottom in the workbook, using one row per blank for multi-column completions. Submitting locks that section for review. This paper has 35 items per measure. For current adaptive timing and scoring use [POWERPREP](https://www.ets.org/gre/test-takers/general-test/prepare/powerprep.html).
+
+- [Verbal](https://www.ets.org/pdfs/gre/gre-practice-test-3-verbal-18-point.pdf) and [Quant](https://www.ets.org/pdfs/gre/gre-practice-test-3-quant-18-point.pdf) page references point to the question, passage or chart.
+- [Key](https://www.ets.org/pdfs/gre/gre-practice-test-3-answers-18-point.pdf) response positions and [evaluation tables](https://www.ets.org/pdfs/gre/gre-practice-test-3-evaluating-performance-18-point.pdf) were indexed on December 20, 2026. Tables 1A–1D supply percentage correct for the historical reference group. Table 2 is used only after both sections of that specific measure are submitted.
+- The tutor receives a selected record, including the answer position, reference percentage and original hints. No full ETS paper is copied or used for weight training. [Reader commentary](https://www.ets.org/pdfs/gre/gre-practice-test-3-writing-responses-18-point.pdf) informs draft feedback.
+- The Reading section adds original exercises about [2010 and 2020 regional census counts](https://www.census.gov/data/tables/time-series/dec/popchange-data-text.html). The tutor receives the source counts for those questions.
 
 ## Run it
 
@@ -105,7 +114,7 @@ Apart from Mock 5's textbook problems, all questions are written for this projec
 
 Mock 5 is built only from published material that may legally be reused. Its 42 Quant problems are quoted from four OpenStax textbooks (Prealgebra 2e, Elementary Algebra 2e, Introductory Statistics 2e and Contemporary Mathematics), which are licensed CC BY 4.0. The wording of each problem is kept. Where a textbook asks for several things, the mock asks for one, and some problems are recast as Quantitative Comparisons or select-all questions. Its 42 Verbal questions use sentences and passages quoted exactly from public-domain books on Project Gutenberg. In every completion the correct answer is the word the author wrote; in Sentence Equivalence one of the two answers is. The reading questions on those passages are original. Every question links to its source, and the Issue prompt is a sentence from Mill's *On Liberty*. Textbook problems run easier than the GRE, so the hard second Quant section uses the multi-step ones (rates against wind, work, quadratics, weighted mixtures and counting). Even so, expect Mock 5 to feel easier than the official POWERPREP tests.
 
-Results show raw accuracy, blanks, time per question, route and skill breakdowns, plus score estimates. Verbal and Quant estimates come from a hand-set mapping (`scaledEstimate` in `assessment.js`): correct answers in both sections, with 6 extra points of credit for reaching the harder section, scaled onto 130–170 and shown with a ±4 range. It is not equated to ETS forms. The writing estimate uses only length, paragraphing and reasoning signposts; the AI tutor gives a rubric-based score and feedback on request. Compare both with an official POWERPREP result. [ETS test structure](https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html) · [ETS score information](https://www.ets.org/gre/test-takers/general-test/scores/understand-scores.html)
+Results show raw accuracy, blanks, timing, route and skill breakdowns. The coach uses ETS reader commentary for qualitative revision guidance. [ETS test structure](https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html) · [ETS score information](https://www.ets.org/gre/test-takers/general-test/scores/understand-scores.html)
 
 ## Reading real published prose
 

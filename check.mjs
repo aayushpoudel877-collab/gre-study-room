@@ -10,7 +10,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'reading-lab.js','games.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -239,7 +239,19 @@ assert.deepEqual(modelChecks,{
   essays:[0,1,6,2.5],calc:[14,20,-1.5,1,null,null,null]
 });
 assert.equal(vm.runInContext(`Array.from({length:100},(_,i)=>newAssessment('mock',questions,1,i%6)).every(m=>m.sections.length===5 && m.sections[0].id==='essay' && m.sections.reduce((n,s)=>n+s.minutes,0)===118 && !m.sections.some(s=>s.unscored))`,sandbox),true);
-assert.equal(vm.runInContext(`readingSets().flatMap(s=>s.items).length===classicReading.length+18 && closeReadings.every(s=>s.items.every(q=>topics[q.topic] && gradeQuestion(q,q.key)))`,sandbox),true);
+assert.equal(vm.runInContext(`readingSets().flatMap(s=>s.items).length===classicReading.length+21 && closeReadings.every(s=>s.items.every(q=>topics[q.topic] && gradeQuestion(q,q.key)))`,sandbox),true);
+assert.equal(vm.runInContext(`(()=>{
+  const {items,sections,valid,correct,scale}=greEvidence;
+  return items.length===70 && new Set(items.map(q=>q.id)).size===70 &&
+    items.every(q=>correct(q,q.key)&&!correct(q,'')&&q.skill&&q.pct>0&&q.pct<=100&&q.url.startsWith('https://www.ets.org/')) &&
+    sections.map(s=>s.items.length).join()==='15,20,15,20' &&
+    correct(sections[2].items[7],'28/10') && !valid(sections[2].items[7],'0/0') &&
+    !correct(sections[2].items[13],'12345') && correct(sections[3].items[8],'14.40') &&
+    scale.length===36 && scale[25][0]===159 && scale[25][1]===155 &&
+    scale.every((s,i)=>!i||s.every((v,j)=>v>=scale[i-1][j])) &&
+    censusSet.items.every(q=>gradeQuestion(q,q.key));
+})()`,sandbox),true);
+assert.doesNotMatch(script,/scaledEstimate\(|essayEstimate\(/);
 assert.doesNotMatch(script,/localStorage\.setItem/);
 const layoutChecks=JSON.parse(vm.runInContext(`
   let seed=7;
@@ -469,6 +481,12 @@ const providerStub=`
     assert.equal(options.redirect,'error');
     assert.equal(options.headers.Authorization,undefined);
     const exercise=JSON.parse(payload.messages[1].content);
+    if (exercise.evidenceId==='4.8'){
+      assert.equal(exercise.references.length,3);
+      assert.match(exercise.references[1].body,/14[/]5/);
+      assert.match(exercise.references[2].body,/63 percent/);
+      return Response.json({choices:[{message:{content:'Check your total.'}}]});
+    }
     if(exercise.mode==='vocabulary'){
       assert.equal(exercise.word,'adumbrate');
       assert.equal(exercise.language,'English');
@@ -502,7 +520,13 @@ await checkServer(async base=>{
   assert.deepEqual(await (await request('How do I count conditioned outcomes?',{topic:'Conditional probability given at least one',prompt:'Draw without replacement.'})).json(),{
     answer:'Restrict your pool before counting. [prob-condition]',sources:[{title:'Conditional probability and complements',url:'/notes/prob-condition'}]
   });
-  assert.deepEqual(await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json(),{answer:'Revision notes',sources:[]});
+  const essayReview=await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json();
+  assert.equal(essayReview.answer,'Revision notes');
+  assert.match(essayReview.sources[0].url,/writing-responses/);
+  const evidence=await (await request('Check my method',{evidenceId:'4.8'})).json();
+  assert.equal(evidence.answer,'Check your total.');
+  assert.equal(evidence.sources.length,3);
+  assert.ok(evidence.sources.every(ref=>ref.url.startsWith('https://www.ets.org/')));
   assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,400);
   assert.equal((await request('Tiny draft.',{mode:'essay'})).status,400);
   const vocabResponse=await request('What does this mean?',{mode:'vocabulary',word:'  Adumbrate ',language:'English + Nepali'});

@@ -1,3 +1,4 @@
+import './benchmarks.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { timingSafeEqual } from 'node:crypto';
@@ -21,6 +22,8 @@ const pages = new Map(await Promise.all([
   ['/practice-extra.js','text/javascript; charset=utf-8'],
   ['/mock-six.js','text/javascript; charset=utf-8'],
   ['/strategy-notes.js','text/javascript; charset=utf-8'],
+  ['/benchmarks.js','text/javascript; charset=utf-8'],
+  ['/workbook.js','text/javascript; charset=utf-8'],
   ['/reading-lab.js','text/javascript; charset=utf-8'],
   ['/classic-reading.js','text/javascript; charset=utf-8'],
   ['/practice-more.js','text/javascript; charset=utf-8']
@@ -96,6 +99,7 @@ async function readInput(req) {
   if(body.mode==='vocabulary' && !wordNotes.has(word)) throw new Error('Choose a word from the target deck.');
   return {
     mode:body.mode,
+    evidenceId:typeof body.evidenceId==='string'?body.evidenceId.slice(0,15):'',
     ...(word?{word}:{}),
     text,
     exercise:typeof body.prompt === 'string' ? body.prompt.slice(0,2500) : '',
@@ -113,12 +117,26 @@ async function coach(input) {
   const notes=input.mode==='vocabulary'?[wordNotes.get(input.word)]:retrieve(essay?'issue essay rubric thesis argument revision':[
     input.skill,input.exercise,input.text
   ].filter(Boolean).join(' '));
+  const {items,pdf,census}=globalThis.greEvidence;
+  const item=items.find(q=>q.id===input.evidenceId);
+  const evidence=[];
+  if(essay){
+    evidence.push({id:'ets-issue',title:'ETS · Practice Test 3 reader commentary',url:pdf('writing-responses',18),
+      body:'Comparison notes on published examples. Pages 18–19: the level 6 writer connects persuasive evidence to a nuanced position. Pages 23–24: level 5 is clear but some examples need more development. Pages 26–27: level 4 addresses a competing view yet leaves part of the reasoning underdeveloped. Page 30: at level 3, recurring language problems obscure ideas. These examples do not establish a numerical grade for a different essay.'});
+  }else if(input.evidenceId==='census'){
+    evidence.push({id:'census-regions',title:census.title,url:census.url,body:'US resident counts, columns region, 2010, 2020. '+JSON.stringify(census.rows)});
+  }else if(item){
+    evidence.push({id:'ets-item',title:'ETS · Question '+item.id,url:item.url,body:'Practice Test 3 section '+item.section+' item '+item.number+', PDF page '+item.page+'. '+item.skill+'. Study Room guidance: '+item.guidance},
+      {id:'ets-answer',title:'ETS · Answer key',url:item.keyUrl,body:'Verified response: '+(item.type==='Numeric'?item.key:[...item.key].join(', '))+'. '+(item.type==='Numeric'?'Numeric entry.':item.type==='Completion'&&item.key.length>1?'Row positions in successive columns.':'Positions of choices counting from one.')},
+      {id:'ets-difficulty',title:'ETS · Item performance',url:item.statsUrl,body:item.pct+' percent correct among reference test takers. This percentage is neither a percentile nor an individual prediction.'});
+  }
+  if(evidence.length) notes.splice(0,notes.length,...evidence);
   const payloadInput={...input,references:notes.map(({id,title,body})=>({id,title,body}))};
   function attachCitations(output){
     const allowed=new Set(notes.map(note=>note.id));
     const answer=output.answer.replace(/\s*\[([a-z]+(?:-[a-z0-9]+)+)\]/g,(citation,id)=>allowed.has(id)?citation:'');
-    const cited=notes.filter(note=>output.answer.includes('['+note.id+']')).map(note=>({
-      title:note.title,url:'/notes/'+note.id
+    const cited=notes.filter(note=>note.url || output.answer.includes('['+note.id+']')).map(note=>({
+      title:note.title,url:note.url||'/notes/'+note.id
     }));
     return {answer,sources:cited};
   }

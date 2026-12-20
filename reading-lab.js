@@ -64,12 +64,24 @@ const closeReadings=[
   ]};
 });
 
+const censusSet=(()=>{
+  const {rows,url,title}=greEvidence.census;
+  const change=([,a,b])=>b-a;
+  const delta=rows.map(change),gain=delta.reduce((a,b)=>a+b,0);
+  const passage='The US population rose by about 7.4% from 2010 to 2020. An editor concludes that a region growing by less than 7.4% must have lost residents. A demographer objects that the editor has confused a region’s share of the national population with its population count.';
+  const items=[
+    rc('census-1','inference',2,passage,'Which observation most directly supports the demographer?',['The Northeast grew in head count but at a lower rate than the country.','The South gained more residents than the West.','The Midwest began with more people than the Northeast.','Regional growth rates varied.','The national population was larger in 2020.'],[0],'The Northeast added '+delta[0].toLocaleString('en-US')+' residents. Its growth was about 4.1%, so its share fell as its count rose.'),
+    rc('census-2','data',2,passage,'Which regions grew faster than the country? Select all that apply.',['Northeast','Midwest','South','West'],[2,3],'Divide each change by its 2010 population. The four rates in table order are '+rows.map((r,i)=>(100*delta[i]/r[1]).toFixed(1)+'%').join(', ')+'.'),
+    rc('census-3','percent',2,passage,'About what percentage of the national increase came from the South?',['52%','38%','10%','74%','24%'],[0],'Use the increase, not the population, as your denominator. '+delta[2].toLocaleString('en-US')+' divided by '+gain.toLocaleString('en-US')+' is about '+(delta[2]*100/gain).toFixed(1)+'%.')
+  ];
+  return {title:'A shrinking share of a growing population',field:'Public data · Original questions',method:'Compare the claim with the original census counts.',items:items.map(q=>({...q,table:{caption:'Resident population · US Census Bureau',columns:['Region','2010','2020'],rows:rows.map(([name,a,b])=>[name,a.toLocaleString('en-US'),b.toLocaleString('en-US')])}})),url};
+})();
 function readingSets(){
   const published=Object.values(classicSources).map(source=>({
     title:source.title,field:source.author,method:'Locate the main verb. Separate the writer’s view from any view being quoted.',
     items:classicReading.filter(q=>q.source===source)
   })).filter(set=>set.items.length);
-  return [...closeReadings,...published];
+  return [censusSet,...closeReadings,...published];
 }
 function readingLab(){
   const sets=readingSets();
@@ -78,9 +90,10 @@ function readingLab(){
   const intro=element('article');
   intro.append(element('h1','Reading room'),element('p','Read for the argument. Before looking at choices, name the author’s claim, the evidence and one limitation. Then check whether each answer says more than the passage allows.'));
   if (missed.length) intro.append(button('Retry missed questions · '+missed.length,()=>readSet({title:'Second reading',method:'Find a line that rules out your previous answer.',items:missed}),true));
+  intro.append(button('Read official GRE passages',()=>go('ETS')),element('p','The questions below are original practice. Published excerpts and public data are credited separately.','muted'));
   main.append(intro);
   sets.forEach((set,i)=>{
-    if(i===0 || i===closeReadings.length) main.append(element('h2',i?'Published prose':'Original argument sets'));
+    if(i===0 || i===1 || i===closeReadings.length+1) main.append(element('h2',i===0?'Reading with data':i===1?'Original argument sets':'Published prose'));
     const row=element('article'),done=set.items.filter(q=>history.has(q.id));
     row.append(element('p',set.field+' · '+set.items.length+' questions','label'),element('h3',set.title),element('p',set.method));
     if(done.length) row.append(element('p',done.filter(q=>history.get(q.id).correct).length+' correct · '+(set.items.length-done.length)+' remaining','muted'));
@@ -94,6 +107,7 @@ function readSet(set,index=0){
     const q=set.items[index],card=element('article'),answer=element('section'),started=Date.now();
     let selected;
     card.append(button('All passages',()=>go('Reading')),element('p',set.title+' · '+(index+1)+' of '+set.items.length,'label'));
+    if(q.table) card.append(referenceLink(greEvidence.census.title,greEvidence.census.url));
     const fields=questionFields(q,null,value=>{selected=value;answer.replaceChildren();});
     const check=button('Check answer',()=>{
       if(!answered(q,selected)){answer.textContent='Choose an answer first.';return;}
@@ -103,7 +117,7 @@ function readSet(set,index=0){
       fields.querySelectorAll('[role="button"]').forEach(node=>node.inert=true);
       answer.replaceChildren(element('h2',result.correct?'Correct':'Review the evidence'),element('p','Your choice · '+responseLabel(q,selected)),element('p','Answer · '+responseLabel(q,q.key)),element('p',q.explanation),element('p',set.method+' · '+result.seconds+' seconds','muted'));
       answer.append(index+1<set.items.length?button('Next question',()=>readSet(set,index+1),true):button('Finish reading',()=>go('Reading'),true));
-      tutorPanel(answer,{mode:'coach',topic:topics[q.topic].name,prompt:[q.passage,q.prompt,'My answer: '+responseLabel(q,selected),'Reasoning: '+q.explanation].join('\n'),options:q.options||q.sentences});
+      tutorPanel(answer,{mode:'coach',evidenceId:q.table?'census':undefined,topic:topics[q.topic].name,prompt:[q.source?.title,q.passage,q.prompt,'My answer: '+responseLabel(q,selected),'Reasoning: '+q.explanation].join('\n'),options:q.options||q.sentences});
       answer.focus();
     },true);
     answer.tabIndex=-1;
