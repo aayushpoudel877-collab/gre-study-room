@@ -46,6 +46,24 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 @media(max-width:870px){.visual-layout,.visual-catalog{grid-template-columns:minmax(0,1fr)}.bar{gap:.4rem}.bar nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}.bar nav button{font-size:.875rem;padding:.35rem .1rem;white-space:normal;overflow-wrap:anywhere}.visual-layout{gap:.55rem}.visual-row{padding:.8rem;gap:.8rem}.visual-thumb{height:7rem;padding:.65rem}.visual-row h2{font-size:1.26rem}.visual-row button{min-height:42px}.visual-text summary{padding:.5rem 0}}
 @media(max-width:500px){.bar nav{grid-template-columns:repeat(4,minmax(0,1fr))}.bar .brand{font-size:1.1rem}.bar .theme-toggle{font-size:.875rem}.bar nav:has(>button:only-child){display:flex}.visual-player .actions{gap:.4rem}.visual-player .actions button{font-size:.9rem;padding:.5rem}.visual-player h1{font-size:2rem}}
 @media(prefers-reduced-motion:reduce){.visual-bar span{transition:none}}
+
+.plan-heading,.retry-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;overflow-wrap:anywhere}
+.profile-settings summary{cursor:pointer;color:var(--link);font-weight:600}
+.profile-settings[open]{width:100%}
+.personal-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem;margin:1rem 0;align-items:end}
+.personal-fields :is(input,select){display:block;width:100%;min-width:0}
+.plan-hero small,.retry-row small{display:block;margin-top:.6rem}
+.plan-hero p{max-width:60ch}
+.set-ring{float:right;border-radius:50%;background:conic-gradient(#f4e0aa var(--done),#ffffff36 0);padding:8px;margin:0 0 1rem 1rem}
+.set-ring b{display:grid;place-items:center;border-radius:50%;background:var(--green);width:clamp(60px,10vw,115px);aspect-ratio:1;font-size:clamp(1rem,2vw,1.5rem)}
+.week-plot{display:flex;text-align:center;justify-content:space-around;font-size:.92rem}
+.week-column{display:flex;flex-direction:column-reverse;height:80px;background:var(--tint);border-radius:4px;overflow:hidden;margin:.4rem auto;width:18px}
+.week-column i{background:var(--accent)}.week-column i+i{background:#d49b46}
+.retry-row{border-top:1px solid var(--line);padding:.7rem 0}
+.retry-row small{color:var(--muted);margin:0}
+.reflection{background:var(--tint);padding:1rem;border-radius:.6rem}
+.reflection button{margin:.2rem}.reflection button[aria-pressed=true]{background:var(--highlight)}
+@media(max-width:550px){.plan-hero h1{font-size:1.85rem;overflow-wrap:anywhere}.plan-hero .actions{clear:both}.set-ring{margin-left:.4rem;padding:5px}}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav><span id="focus-badge" class="muted" role="status"></span><button type="button" class="theme-toggle" id="theme-toggle"></button></div></header>
 <div id="cloud-state" role="status" class="muted" style="padding:.5rem 4%;text-align:right"></div>
@@ -71,6 +89,7 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 <script src="./workbook.js"></script>
 <script src="./reading-lab.js"></script>
 <script src="./games.js"></script>
+<script src="./personal.js"></script>
 <script src="./visual.js"></script>
 <script>
 'use strict';
@@ -439,7 +458,9 @@ function lesson(topic){
     const note=strategyNotes.find(item=>item.topic===topic);
     if (note) card.append(element('h2','Strategy: '+note.title),element('p',note.method),element('p','Common trap: '+note.trap),element('blockquote',note.example));
     const actions = element('div','','actions');
-    actions.append(button('Try a question',()=>showQuestion(topic),true));
+    const set=learner.daily;
+    if(set&&!set.finished)actions.append(button('Continue my set',dailyContinue,true));
+    actions.append(button('Try a question',()=>showQuestion(topic),!set||!!set.finished));
     const clip=visualLessons.find(v=>v.topic===topic);
     if(clip)actions.append(button('Watch · '+clip.title,()=>visualOpen(clip)));
     const readings=courseIndex.filter(entry=>entry.content.practice===topic);
@@ -453,13 +474,14 @@ function lesson(topic){
     main.append(card);
   });
 }
-function showQuestion(topic,diagnostic=false,advanced=null,another=null){
+function showQuestion(topic,diagnostic=false,advanced=null,another=null,daily=null){
   go('Practice',()=>{
     const session=learner.diagnostic;
     const q = diagnostic ? questions.find(item=>item.id===session.ids[session.answers.length]) : advanced||pick(topic);
     const started=Date.now();
-    let hints=0;
+    let hints=daily?.hints||0;
     const card=element('article');
+    if(daily)card.append(button('Pause and return to Today',()=>go('Today')),element('p','Question '+(daily.results.length+1)+' of '+daily.count,'muted'));
     card.append(element('p',diagnostic ? 'Diagnostic · '+(session.answers.length+1)+' of '+session.ids.length : topics[q.topic].area+' · '+(q.level===1?'Foundation':q.level===3?'Advanced':'Challenge'),'label'),element('h1',topics[q.topic].name));
     const form=element('form');
     let selected;
@@ -480,6 +502,7 @@ function showQuestion(topic,diagnostic=false,advanced=null,another=null){
     if (!diagnostic) {
       const help=button('Get a hint',()=>{
         hints++;
+        if(daily){daily.hints=hints;save();}
         const t=topics[q.topic];
         feedback.textContent=hints===1?t.rule+' '+(learner.language==='English + Nepali'?t.nepali:''):hintPrompts[q.topic];
         help.textContent='Show a stronger hint';
@@ -505,10 +528,13 @@ function showQuestion(topic,diagnostic=false,advanced=null,another=null){
         else showQuestion(null,true);
         return;
       }
+      if(daily)recordDaily(daily,result);
       save();
-      actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Try another',()=>another?another():advanced?openAdvanced(topics[q.topic].area):showQuestion(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
+      if(daily)actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button(daily.finished?'See my results':'Next question',dailyContinue,true));
+      else actions.replaceChildren(button('Review this lesson',()=>lesson(q.topic)),button('Try another',()=>another?another():advanced?openAdvanced(topics[q.topic].area):showQuestion(q.topic)),button('Next recommended lesson',()=>lesson(recommended()),true));
       feedback.replaceChildren(element('p',result.correct?'Correct.':'Correct answer: '+responseLabel(q,q.type==='numeric'?q.answer:q.key)),element('p',q.explanation));
       feedback.append(element('p',result.signal+' · '+result.seconds+' seconds','muted'));
+      personalFeedback(feedback,result);
       const prerequisite=prerequisiteToReview(q.topic);
       if (prerequisite) actions.append(button('Review '+topics[prerequisite].name,()=>lesson(prerequisite)));
       if (!storageAvailable) feedback.append(element('p','Progress is available until you close this tab.'));
@@ -568,7 +594,7 @@ function tutorPanel(card,context,readEssay){
     const label=element('label','What are you stuck on?');
     label.append(field);
     if (!readEssay) form.append(label);
-    form.append(element('p',available.ai?'Sent to '+available.provider+(available.model?' ('+available.model+')':'')+' · '+(readEssay?'your current draft.':'your question, the current exercise, recent messages and a short study summary.'):'The AI service is switched off, so answers come from the built-in study notes.','muted'));
+    form.append(element('p',available.ai?'Sent to '+available.provider+(available.model?' ('+available.model+')':'')+' · '+(readEssay?'your current draft.':'your question, the current exercise, recent messages, study preferences, latest reflection and a short study summary.'):'The AI service is switched off, so answers come from the built-in study notes.','muted'));
     const send=element('button',context.mode==='debrief'?'Get my study plan':readEssay?'Review draft':'Ask for guidance','primary');
     const transcript=element('div','','coach-thread');
     transcript.setAttribute('role','log');
@@ -588,7 +614,7 @@ function tutorPanel(card,context,readEssay){
       output.textContent='Reading your work…';
       try {
         const recentWork=readEssay || vocabulary ? [] : learner.attempts.slice(-8).map(({topic,correct,hinted,seconds,signal})=>({topic:topics[topic]?.name||topic,correct,hinted,seconds,signal}));
-        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,conversation:conversation.slice(-3),language:learner.language,profile:learningProfile(learner.attempts).summary}),signal:AbortSignal.timeout(105000)});
+        const response=await fetch('./api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,text,recentWork,conversation:conversation.slice(-3),language:learner.language,profile:personalTutorContext()}),signal:AbortSignal.timeout(105000)});
         const data=await response.json();
         if (!response.ok) throw new Error(data.error || 'The AI tutor is unavailable.');
         output.textContent=data.fallback?'The free AI service did not answer, so these notes come from the built-in library.':'';
@@ -1036,73 +1062,7 @@ function assessmentResults(session){
     main.append(card);
   });
 }
-function today(){
-  const hero=element('section','','hero');
-  const topic=recommended();
-  const nextVideo=visualNext();
-  const completedVideos=visualLessons.filter(v=>learner.visual?.[v.id]?.passed).length;
-  hero.append(element('p','Today · '+completedVideos+' of 5 visual checks passed','label'),element('h1','Your GRE study room'));
-  const quick=element('div','','visual-home');
-  quick.append(button((learner.visual?.last===nextVideo.id?'Resume · ':'▶  ')+nextVideo.title,()=>visualOpen(nextVideo),true),element('span',nextVideo.duration+' sec · Video and activity'));
-  hero.append(quick);
-  if (learner.goals?.minutes){
-    const minutes=Number(learner.goals.minutes);
-    const review=Math.max(1,Math.round(minutes/3));
-    hero.append(element('p','Today’s '+minutes+'-minute plan · '+review+' minutes of review, then '+(minutes-review)+' minutes on '+topics[topic].name.toLowerCase()+'.'));
-  }
-  if (learner.goals?.date){
-    const days=Math.ceil((new Date(learner.goals.date+'T23:59:59').getTime()-Date.now())/86400000);
-    if (days>=0) hero.append(element('p',days<=1?'Your exam is today.':(days-1)+' days until your exam.'));
-  }
-  const actions=element('div','','actions');
-  const session=learner.diagnostic;
-  if (!session || session.answers.length<session.ids.length) actions.append(button(session?'Resume diagnostic':'Start skill diagnostic',startDiagnostic));
-  else actions.append(button('Continue with '+topics[topic].name,()=>lesson(topic),true));
-  actions.append(button('Browse videos',()=>go('Videos')),button('ETS Practice Test 3',()=>go('ETS')));
-  hero.append(actions);
-  const due=Object.keys(topics).filter(key=>{
-    const state=reviewInfo(key);
-    return state.rank===0 || state.rank===1;
-  });
-  const grid=element('div','','grid');
-  for (const [title,description,callToAction,action] of [
-    ['Learn the concepts','Read lessons, work through examples, and check your understanding inside the app.','Open lessons',()=>go('Learn')],
-    ['Practice a skill','Choose an explanation, a worked example, and a short practice question.','Browse lessons',()=>go('Practice')],
-    ['Take a timed test','Build pacing in a mixed drill or take a full mock.','See timed tests',()=>go('Tests')],
-    ['See your progress','Review recent accuracy and find a skill worth revisiting.','View progress',()=>go('Progress')]
-  ]){
-    const card=element('section','','card');
-    card.append(element('h2',title),element('p',description),button(callToAction,action));
-    grid.append(card);
-  }
-  main.append(hero,grid);
-  if (due.length){
-    const queue=element('section','','card');
-    queue.append(element('h2','Due for review'));
-    due.slice(0,5).forEach(key=>{
-      const row=element('div','','topic');
-      row.append(element('span',topics[key].name+' · '+reviewInfo(key).label),button('Review',()=>lesson(key)));
-      row.lastChild.setAttribute('aria-label','Review '+topics[key].name);
-      queue.append(row);
-    });
-    if (due.length>5) queue.append(button('View all skills',()=>go('Progress')));
-    main.append(queue);
-  }
-  const language=element('select');
-  language.id='language';
-  for (const option of ['English','English + Nepali']) {
-    const item=element('option',option);
-    item.selected=option===learner.language;
-    language.append(item);
-  }
-  const label=element('label','Explanation language');
-  label.htmlFor=language.id;
-  language.addEventListener('change',()=>{learner.language=language.value;save()});
-  const settings=element('footer');
-  settings.append(label,language);
-  settings.append(studyGoals());
-  main.append(settings);
-}
+function today(){personalToday();}
 function practice(){
   main.append(element('h1','Practice by skill'));
   const challenge=element('section','','card');
@@ -1738,45 +1698,6 @@ function resources(){
     card.append(advanced);
   }
   main.append(card);
-}
-function studyGoals(){
-  const panel=element('details');
-  panel.append(element('summary','Study goals'));
-  const form=element('form','','goal-form');
-  const goals=learner.goals||{};
-  const fields=[
-    ['date','Exam date','date'],
-    ['minutes','Minutes per day','number',5,240,5],
-    ['quant','Target Quant','number',130,170,1],
-    ['verbal','Target Verbal','number',130,170,1],
-    ['writing','Target Writing','number',0,6,0.5]
-  ];
-  for (const [key,label,type,min,max,step] of fields){
-    const input=element('input');
-    input.name=key;
-    input.type=type;
-    if (type==='number'){
-      input.min=min;
-      input.max=max;
-      input.step=step;
-    }
-    input.value=goals[key]??'';
-    const wrapper=element('label',label);
-    wrapper.append(input);
-    form.append(wrapper);
-  }
-  const saveButton=element('button','Save goals','primary');
-  const confirmation=element('p','','muted');
-  confirmation.setAttribute('aria-live','polite');
-  form.append(saveButton);
-  form.addEventListener('submit',event=>{
-    event.preventDefault();
-    learner.goals=Object.fromEntries(new FormData(form));
-    save();
-    confirmation.textContent='Study goals saved.';
-  });
-  panel.append(form,confirmation);
-  return panel;
 }
 const pages={Videos:visualHub,ETS:workBook,Today:today,Reading:readingLab,Learn:learning,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
 if (notice) boot();

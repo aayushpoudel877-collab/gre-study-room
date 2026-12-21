@@ -16,6 +16,7 @@ const pages = new Map(await Promise.all([
   ...['target-1','target-2','target-3','target-4','review'].map(name=>['/vocabulary/'+name+'.js','text/javascript; charset=utf-8']),
   ['/assessment.js','text/javascript; charset=utf-8'],
   ['/learner-model.js','text/javascript; charset=utf-8'],
+  ['/personal.js','text/javascript; charset=utf-8'],
   ['/visual.js','text/javascript; charset=utf-8'],
   ...['percent','area','mean','reading','issue'].flatMap(name=>[
     ['/media/'+name+'.mp4','video/mp4'],['/media/'+name+'.vtt','text/vtt; charset=utf-8']

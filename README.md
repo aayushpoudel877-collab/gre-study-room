@@ -1,5 +1,7 @@
 # GRE Study Room
 
+Open Today → Personalize my plan to set your preferred starting activity, section, time, language and optional score goals. A short practice set adapts after each answer. Misses, guesses and hinted answers get priority over due reviews and score gaps. Retry an item without help to clear it from your list. The seven-day chart uses local calendar dates. Estimates are for planning only.
+
 Start with a diagnostic, practise a specific question type or take a timed mock exam. The review screen shows where you lost marks. Scheduled reviews bring missed skills back into practice.
 
 The course includes 41 lessons, 60 vocabulary cards, 13 quick references and 15 writing prompts. The practice bank covers 22 skills across 13 question types, with 383 foundation and intermediate questions and 28 advanced problems.

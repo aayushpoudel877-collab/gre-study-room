@@ -10,7 +10,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -253,6 +253,29 @@ assert.equal(vm.runInContext(`(()=>{
 })()`,sandbox),true);
 assert.doesNotMatch(script,/scaledEstimate\(|essayEstimate\(/);
 assert.doesNotMatch(script,/localStorage\.setItem/);
+assert.equal(vm.runInContext(`(()=>{
+  const original={...learner};
+  try {
+    Object.assign(learner,{attempts:[],preferences:{focus:'Verbal'},goals:{},officialScores:[]});
+    if(focusSuggestion().key!=='reading')return 'verbal';
+    learner.preferences.focus='Mixed';
+    if(focusSuggestion().key!=='percent')return 'start';
+    learner.goals={quant:165,verbal:165};
+    learner.officialScores=[{quant:162,verbal:150}];
+    if(topics[focusSuggestion().key].area!=='Verbal')return 'gap';
+    const q=questions.find(q=>q.topic==='percent');
+    const result={id:q.id,topic:q.topic,correct:false,when:Date.now()};
+    learner.attempts.push(result);
+    if(focusSuggestion().key!==q.topic)return 'priority';
+    const set={results:[],current:q.id,count:2};
+    recordDaily(set,result);recordDaily(set,result);
+    if(set.results.length!==1||nextSessionItem(set).id===q.id)return 'duplicate';
+    for(const a of [result,{...result,correct:true,hinted:true},{...result,correct:true,confidence:'guess'}]){
+      if(unresolved([a]).length!==1||unresolved([a,{...result,correct:true}]).length)return 'retry';
+    }
+    return 'ok';
+  } finally {for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
+})()`,sandbox),'ok');
 const layoutChecks=JSON.parse(vm.runInContext(`
   let seed=7;
   const random=()=>(seed=(seed*48271)%2147483647)/2147483647;
