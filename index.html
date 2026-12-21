@@ -338,6 +338,27 @@ blockquote{border-color:var(--accent);padding-left:1.2rem}
   .plan-heading{display:block}
   .profile-settings{margin-top:.7rem}
 }
+
+main:focus-visible{outline:none}
+.path-list button{display:block;width:100%;text-align:left;padding:1rem 0;background:none;border-top:1px solid var(--line);border-radius:0}
+.path-list button:hover strong{color:var(--accent)}
+.path-list small{display:block;font-weight:400;margin-top:.3rem}
+.primer .intro-text{font-size:1.16rem;line-height:1.7}
+.primer :is(h2,h3){margin-top:1.6rem}
+.primer .lesson-example>:first-child{margin-top:0}
+.primer .course-note p{margin:.2rem 0}
+.primer li{padding:.45rem .25rem}
+.primer li::marker{color:var(--accent);font-weight:700}
+.primer textarea{min-height:6rem}
+.primer summary{cursor:pointer;color:var(--accent);font-weight:600}
+.primer>details{margin-top:1.5rem}
+.primer-lab input{width:100%;height:44px;display:block}
+.primer-lab output{display:block;font-weight:600;margin-top:.75rem}
+.primer-picture{display:grid;gap:3px}
+.primer-picture span{aspect-ratio:1;background:var(--border);border-radius:4px}
+.primer-picture .filled,.commute span{background:var(--green)}
+.commute{display:flex;gap:.5rem;align-items:end;height:150px;margin-top:1.25rem}
+.commute span{flex:1;aspect-ratio:auto;text-align:center;color:var(--ink);font-size:.9rem;line-height:1;text-indent:0;padding-top:0;background:linear-gradient(to bottom,transparent 16px,var(--green) 16px)}
 </style>
 <header>
   <div class="bar">
@@ -358,6 +379,7 @@ blockquote{border-color:var(--accent);padding-left:1.2rem}
 <main id="main" tabindex="-1"></main>
 <script src="./curriculum.js"></script>
 <script src="./learning.js"></script>
+<script src="./foundations.js"></script>
 <script src="./advanced.js"></script>
 <script src="./assessment.js"></script>
 <script src="./mock-forms.js"></script>
@@ -1413,20 +1435,21 @@ function openAdvanced(area,skill=null){
 }
 const courseIndex=learnTracks.flatMap(track=>track.units.flatMap(unit=>unit.lessons.map(content=>({track,unit,content}))));
 const courseById=new Map(courseIndex.map(entry=>[entry.content.id,entry]));
-let learningView='lessons';
+let learningView='foundations';
 let courseTrack='all';
 let courseQuery='';
 
 function learning(){
-  main.append(element('h1','Learn'),element('p','Study Quant, Verbal, and Writing with examples and answer checks. Use the reference and vocabulary cards between practice sessions.'));
+  main.append(element('h1','Learn'),element('p','Learn at your pace. Start with a guided lesson or explore the full course.'));
   const toolbar=element('div','','library-controls');
-  for(const [id,label] of [['lessons','Course'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
+  for(const [id,label] of [['foundations','Beginner lessons'],['lessons','Full course'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
     const control=button(label,()=>{learningView=id;go('Learn')},id===learningView);
     control.setAttribute('aria-pressed',String(id===learningView));
     toolbar.append(control);
   }
   main.append(toolbar);
   toolbar.append(button('Video lessons',()=>go('Videos')));
+  if(learningView==='foundations') return foundationIndex();
   if(learningView==='reference') return referenceView();
   if(learningView==='vocabulary') return vocabularyView();
   if(learningView==='games') return gamesView();
@@ -1494,6 +1517,8 @@ function openCourseLesson(id){
     const index=courseIndex.indexOf(entry);
     card.append(button('Back to course',()=>{learningView='lessons';go('Learn')}),
       element('p',track.title+' · '+unit.title,'label'),element('h1',content.title));
+    const intro=primers.find(p=>p.id===id);
+    if(intro)card.append(button('Explain from the beginning',()=>openPrimer(intro)));
     for(const concept of content.concepts) card.append(element('p',concept));
     if(learner.language==='English + Nepali' && topics[content.practice]?.nepali){
       const note=element('p',topics[content.practice].nepali,'course-note');

@@ -9,7 +9,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
+const assetNames=['curriculum.js','learning.js','foundations.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
   ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
@@ -275,6 +275,21 @@ assert.equal(vm.runInContext(`(()=>{
     }
     return 'ok';
   } finally {for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
+})()`,sandbox),'ok');
+assert.equal(vm.runInContext(`(()=>{
+  const original={...learner};
+  try{
+    Object.assign(learner,{foundations:{},lastPrimer:null,preferences:{}});
+    if(primers.length!==18||new Set(primers.map(p=>p.id)).size!==18)return 'count';
+    for(const p of primers){
+      if(!nepaliPrimer[p.id]||!courseById.has(p.id)||p.steps.length!==3||!p.idea||!p.recall||!p.model)return p.id;
+      if(nextPrimer(p.track)!==p)return 'order '+p.id;
+      learner.lastPrimer=p.id;
+      if(nextPrimer()!==p)return 'resume';
+      learner.foundations[p.id]={done:true};
+    }
+    return nextPrimer()?'finish':'ok';
+  }finally{for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
 })()`,sandbox),'ok');
 const layoutChecks=JSON.parse(vm.runInContext(`
   let seed=7;

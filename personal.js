@@ -210,6 +210,8 @@ function personalToday(){
   top.append(intro,personalSettings());
   main.append(top);
   if(learner.assessment&&!learner.assessment.finished)main.append(button('Resume timed test',openAssessment,true));
+  const beginner=!active&&!completed&&!learner.attempts.length&&!learner.courseRead?.length&&prefs.style!=='Practice'&&starterHome();
+  if(!beginner){
   const hero=element('section','','hero plan-hero');
   const minutes=active?s.minutes:Math.min(20,Number(goals.minutes)||10);
   const count=active||completed?s.count:sessionSize(minutes);
@@ -236,12 +238,20 @@ function personalToday(){
   main.append(hero);
   if(Number(goals.minutes)>20)hero.append(element('p','Daily goal · '+goals.minutes+' minutes. Use the remaining '+(goals.minutes-20)+' minutes for your review list and a timed drill.'));
   const grid=element('div','','grid');
+  const primer=nextPrimer();
+  if(primer){
+    const resume=element('div','','card');
+    resume.append(element('p','Foundations · '+paths[primer.track][0],'label'),element('h2',primer.title),button(learner.lastPrimer?'Continue learning':'Learn the basics',()=>openPrimer(primer),true),button('All beginner lessons',pathMenu));
+    main.append(resume);
+  }
   grid.append(retryBook(),activityWeek());
   main.append(grid);
+  }
   const extra=element('section','','study-links'), links=element('div','','actions'),d=learner.diagnostic;
   const next=visualNext();
   extra.append(element('h2','More ways to study'));
   links.append(button((next.id===learner.visual?.last?'Resume video · ':'▶ ')+next.title,()=>visualOpen(next)),button('All videos',()=>go('Videos')),button('ETS Practice Test 3',()=>go('ETS')),button('Timed tests',()=>go('Tests')),button('Writing',()=>go('Writing')),button('View progress',()=>go('Progress')));
   if(!d||d.answers.length<d.ids.length)links.append(button(d?'Resume diagnostic':'Start skill diagnostic',startDiagnostic));
+  links.append(button('Full course',()=>{learningView='lessons';go('Learn')}),button('Practice by skill',()=>go('Practice')));
   extra.append(links);main.append(extra);
 }
