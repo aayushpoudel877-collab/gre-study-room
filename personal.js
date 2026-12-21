@@ -28,7 +28,7 @@ function focusSuggestion(now=Date.now()){
   const first=ranked[0];
   if(!first) return {key:'percent',why:'Try one short percentage question to get started.'};
   if(!learner.attempts.length&&!first.gap){
-    return {key:area==='Verbal'?'reading':'percent',why:'Start with one worked example. Your first few answers will shape the next session.'};
+    return {key:area==='Verbal'?'reading':'percent',why:'Start with an example, then try a few questions. Your answers shape what comes next.'};
   }
   const {k,state,last,gap}=first;
   const prerequisite=prerequisiteToReview(k);
@@ -162,8 +162,8 @@ function activityWeek(now=Date.now()){
 function retryBook(){
   const list=unresolved(learner.attempts);
   const panel=element('section','','card retry-book');
-  panel.append(element('p','Your review list','label'),element('h2',list.length?list.length+' to revisit':'Ready for new questions'));
-  if(!list.length)panel.append(element('p','Missed questions, guesses and hints appear here until you solve the question independently.','muted'));
+  panel.append(element('p','Review list','label'),element('h2',list.length?list.length+' to revisit':'No reviews due'));
+  if(!list.length)panel.append(element('p','Questions you miss, guess or need help with will appear here for another try.','muted'),button('Browse practice',()=>go('Practice')));
   for(const a of list.slice(0,4)){
     const q=questions.find(x=>x.id===a.id),row=element('div','','retry-row');
     const info=element('div');
@@ -176,6 +176,22 @@ function retryBook(){
   return panel;
 }
 
+// A small vector field drawn at display resolution, independent of screen density.
+function studyWaves(){
+  const ns='http://www.w3.org/2000/svg';
+  const art=document.createElementNS(ns,'svg');
+  art.setAttribute('class','study-waves');
+  art.setAttribute('aria-hidden','true');
+  art.setAttribute('viewBox','0 0 1000 400');
+  art.setAttribute('preserveAspectRatio','none');
+  for(let i=0;i<64;i++){
+    const curve=document.createElementNS(ns,'path'),t=i/63;
+    curve.setAttribute('d',`M220 ${440-125*t} C490 ${500-470*t} 580 ${-80+630*t} 810 ${172+98*t} S1020 ${-90+310*t} 1150 ${50+260*t}`);
+    curve.setAttribute('stroke',`hsl(${194+t*68} 100% ${80-t*12}%)`);
+    art.append(curve);
+  }
+  return art;
+}
 function personalToday(){
   const prefs=learner.preferences||{}, goals=learner.goals||{}, s=learner.daily;
   const active=s&&!s.finished, completed=s?.finished&&dayKey(s.finished)===dayKey();
@@ -186,10 +202,12 @@ function personalToday(){
     key=next.topic;
   }
   const top=element('div','','plan-heading');
-  let heading=prefs.name?'Welcome, '+prefs.name:'Your study plan';
+  let heading=prefs.name?'Welcome, '+prefs.name:'Today';
   const days=(Date.parse(goals.date)-Date.parse(dayKey()))/86400000;
   if(days>=0)heading+=days===0?' · Exam day':' · '+days+(days===1?' day':' days')+' until your exam';
-  top.append(element('strong',heading),personalSettings());
+  const intro=element('div');
+  intro.append(element('span',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),'date-line'),element('h1',heading));
+  top.append(intro,personalSettings());
   main.append(top);
   if(learner.assessment&&!learner.assessment.finished)main.append(button('Resume timed test',openAssessment,true));
   const hero=element('section','','hero plan-hero');
@@ -198,25 +216,29 @@ function personalToday(){
   const done=active||completed?s.results.length:0;
   const ring=element('div','','set-ring');
   ring.style.setProperty('--done',done/count*360+'deg');
-  ring.append(element('b',done+' / '+count));
+  const dial=element('div','','dial');
+  dial.append(element('b',done+' / '+count),element('span','Questions'));
+  ring.append(dial);
+  ring.setAttribute('role','img');
   ring.setAttribute('aria-label',done+' of '+count+' questions complete');
-  hero.append(ring,element('p',completed?'Practice set complete · Next focus':topics[key].area+' · Suggested focus','label'),element('h1',topics[key].name));
+  hero.append(studyWaves(),ring,element('p',completed?'Set complete · Next focus':topics[key].area+' · '+minutes+' min','label'),element('h2',topics[key].name));
   if(completed)hero.append(element('strong',s.results.filter(independentAnswer).length+' of '+count+' correct without hints or guesses.'));
   hero.append(element('p',why));
   const actions=element('div','','actions'), v=visualLessons.find(item=>item.topic===key);
   const example=button('Worked example',()=>lesson(key));
-  const video=v&&button('▶ Watch · '+v.duration+' sec',()=>visualOpen(v));
-  const start=button(active?'Continue set':(completed?'Another set':'Start practice')+' · '+sessionSize(minutes)+' questions',()=>active?dailyContinue():dailyStart(minutes));
+  const video=v&&button('Watch '+v.duration+'s',()=>visualOpen(v));
+  const start=button(active?'Continue set':completed?'Another set':'Start practice',()=>active?dailyContinue():dailyStart(minutes));
+  if(video)video.className='play-lesson';
   const order=active||prefs.style==='Practice'?[start,example,video]:prefs.style==='Video'&&v?[video,example,start]:[example,video,start];
   order[0].classList.add('primary');
   actions.append(...order.filter(Boolean));
-  hero.append(actions,element('small','About '+minutes+' min for practice · Pause after any answer'));
+  hero.append(actions);
   main.append(hero);
   if(Number(goals.minutes)>20)hero.append(element('p','Daily goal · '+goals.minutes+' minutes. Use the remaining '+(goals.minutes-20)+' minutes for your review list and a timed drill.'));
   const grid=element('div','','grid');
   grid.append(retryBook(),activityWeek());
   main.append(grid);
-  const extra=element('section','','card'), links=element('div','','actions'),d=learner.diagnostic;
+  const extra=element('section','','study-links'), links=element('div','','actions'),d=learner.diagnostic;
   const next=visualNext();
   extra.append(element('h2','More ways to study'));
   links.append(button((next.id===learner.visual?.last?'Resume video · ':'▶ ')+next.title,()=>visualOpen(next)),button('All videos',()=>go('Videos')),button('ETS Practice Test 3',()=>go('ETS')),button('Timed tests',()=>go('Tests')),button('Writing',()=>go('Writing')),button('View progress',()=>go('Progress')));
