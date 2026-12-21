@@ -209,6 +209,8 @@ function personalToday(){
   intro.append(element('span',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),'date-line'),element('h1',heading));
   top.append(intro,personalSettings());
   main.append(top);
+  const recallDue=forReview(studyEntries()).length;
+  if(recallDue)main.append(notebookSummary());
   if(learner.assessment&&!learner.assessment.finished)main.append(button('Resume timed test',openAssessment,true));
   const beginner=!active&&!completed&&!learner.attempts.length&&!learner.courseRead?.length&&prefs.style!=='Practice'&&starterHome();
   if(!beginner){
@@ -247,6 +249,7 @@ function personalToday(){
   grid.append(retryBook(),activityWeek());
   main.append(grid);
   }
+  if(!recallDue)main.append(notebookSummary());
   const extra=element('section','','study-links'), links=element('div','','actions'),d=learner.diagnostic;
   const next=visualNext();
   extra.append(element('h2','More ways to study'));

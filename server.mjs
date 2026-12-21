@@ -11,6 +11,7 @@ import { openStore, validSyncId } from './progress-store.mjs';
 const pages = new Map(await Promise.all([
   ['/index.html','text/html; charset=utf-8'],
   ['/curriculum.js','text/javascript; charset=utf-8'],
+  ['/notebook.js','text/javascript; charset=utf-8'],
   ['/foundations.js','text/javascript; charset=utf-8'],
   ['/learning.js','text/javascript; charset=utf-8'],
   ['/advanced.js','text/javascript; charset=utf-8'],

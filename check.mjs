@@ -9,7 +9,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','foundations.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
+const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
   ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
@@ -289,6 +289,36 @@ assert.equal(vm.runInContext(`(()=>{
       learner.foundations[p.id]={done:true};
     }
     return nextPrimer()?'finish':'ok';
+  }finally{for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
+})()`,sandbox),'ok');
+assert.equal(vm.runInContext(`(()=>{
+  const original={...learner};
+  try{
+    Object.assign(learner,{foundations:{},courseNotes:{},courseRead:[]});
+    if(Object.keys(conceptChecks).length!==primers.length)return 'check count';
+    for(const p of primers){
+      const [question,key,opts,reasons]=conceptChecks[p.id];
+      if(!question||!opts[key]||new Set(opts).size!==3||reasons.length!==3||reasons.some(t=>!t))return p.id;
+    }
+    const all=studyEntries(),first=all[0],other=all.find(e=>e.kind==='Course'&&e.id===first.id);
+    if(all.length!==59||all.some(e=>!e.question||!e.answer)||forReview(all).length)return 'empty';
+    const r=notebookRecord(first),at=new Date(2026,11,29,16).getTime();
+    r.note='test';r.pinned=true;
+    if(notebookRecord(other).note||notebookRecord(other).pinned)return 'collision';
+    reviewLesson(r,false,at);
+    if(forReview(studyEntries(),at).length!==1)return 'miss';
+    let now=at;
+    for(const days of [1,3,7,14,30,30]){
+      reviewLesson(r,true,now);
+      if(r.due!==afterDays(days,now)||forReview(studyEntries(),r.due-1).length||forReview(studyEntries(),r.due).length!==1)return 'spacing';
+      const expected=r.due;reviewLesson(r,true,now+1000);if(r.due!==expected)return 'early';
+      now=r.due;
+    }
+    reviewLesson(r,false,now);
+    if(r.stage!==0||r.due!==now)return 'reset';
+    learner.courseRead.push(other.id);
+    if(forReview(studyEntries(),now).length!==2)return 'legacy';
+    return 'ok';
   }finally{for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
 })()`,sandbox),'ok');
 const layoutChecks=JSON.parse(vm.runInContext(`

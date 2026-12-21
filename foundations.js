@@ -333,7 +333,7 @@ function openPrimer(p){
     learner.lastPrimer=p.id;save();
     const card=element('article','','primer'),track=paths[p.track],unit=primers.filter(x=>x.track===p.track);
     const nav=element('div','','actions'),audio=primerAudio(p);
-    nav.append(button('← All beginner lessons',pathMenu));if(audio)nav.append(audio);
+    nav.append(button('← All beginner lessons',pathMenu));nav.append(pinLesson(record),button('My notebook',openNotebook));if(audio)nav.append(audio);
     card.append(nav,element('p',track[0]+' · Lesson '+(unit.indexOf(p)+1)+' of '+unit.length,'label'),element('h1',p.title),element('p',p.idea,'intro-text'));
     const term=element('div','','course-note');term.append(element('strong',p.term+' '),element('p',p.meaning));card.append(term);
     const course=courseById.get(p.id).content;
@@ -354,6 +354,7 @@ function openPrimer(p){
     reveal();card.append(steps,control);
     const lab=primerLab(p);if(lab)card.append(lab);
     card.append(element('h3','Watch for this'),element('p',p.trap));
+    card.append(conceptPanel(p,record));
     const reflection=element('section','','lesson-example');
     const label=element('label',p.recall),note=element('textarea');
     note.value=record.note||'';note.maxLength=1500;note.placeholder='Optional · Write your explanation here';
@@ -363,7 +364,7 @@ function openPrimer(p){
     reflection.append(element('h2','Explain it in your own words'),label,answer);card.append(reflection);
     const end=element('div','','actions');
     const finish=button(record.done?'Completed':'Mark as learned',()=>{
-      record.done=true;save();finish.disabled=true;finish.textContent='Completed';
+      record.done=true;record.due ??= afterDays(1);save();finish.disabled=true;finish.textContent='Completed';
     },true);
     finish.disabled=!!record.done;
     const next=unit[unit.indexOf(p)+1];

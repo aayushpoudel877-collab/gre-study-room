@@ -359,6 +359,24 @@ main:focus-visible{outline:none}
 .primer-picture .filled,.commute span{background:var(--green)}
 .commute{display:flex;gap:.5rem;align-items:end;height:150px;margin-top:1.25rem}
 .commute span{flex:1;aspect-ratio:auto;text-align:center;color:var(--ink);font-size:.9rem;line-height:1;text-indent:0;padding-top:0;background:linear-gradient(to bottom,transparent 16px,var(--green) 16px)}
+
+.mini-check{padding:1.25rem 0;margin:1.75rem 0;border-block:1px solid var(--line)}
+.mini-check .label{margin:0;color:var(--accent)}
+.primer .mini-check h2{margin:.4rem 0}
+.check-options{display:grid;gap:.55rem}
+.check-options button{border:1px solid var(--line);border-radius:14px;text-align:left;line-height:1.5;padding:.85rem 1rem}
+.check-options button.is-right,.check-options button.rethink{opacity:1;box-shadow:inset 4px 0 var(--accent)}
+.check-options button.rethink{box-shadow:inset 4px 0 #dd8b2b}
+button[aria-pressed=true]:not(.primary){color:var(--accent);background:var(--highlight)}
+.notebook-summary,.notebook-entry{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.notebook-summary :is(.label,.muted,.actions),.notebook-entry :is(.actions,p){margin:0}
+.notebook-entry{border-bottom:1px solid var(--line);padding:1.2rem .4rem}
+.notebook-entry>div:first-child{flex:1 1 60%;min-width:0}
+.notebook-entry h3{font-size:1.15rem;margin:.35rem 0}
+.notebook-entry .answer{color:var(--muted);font-size:.96rem}
+.recall-question{font-size:1.15rem;line-height:1.65;white-space:pre-line}
+.recall-room .lesson-example>.actions{margin-bottom:1rem}
+@media(max-width:600px){.notebook-entry .actions,.notebook-summary .actions{width:100%}.library-controls button{font-size:.875rem;padding:.55rem .8rem}}
 </style>
 <header>
   <div class="bar">
@@ -380,6 +398,7 @@ main:focus-visible{outline:none}
 <script src="./curriculum.js"></script>
 <script src="./learning.js"></script>
 <script src="./foundations.js"></script>
+<script src="./notebook.js"></script>
 <script src="./advanced.js"></script>
 <script src="./assessment.js"></script>
 <script src="./mock-forms.js"></script>
@@ -1442,13 +1461,14 @@ let courseQuery='';
 function learning(){
   main.append(element('h1','Learn'),element('p','Learn at your pace. Start with a guided lesson or explore the full course.'));
   const toolbar=element('div','','library-controls');
-  for(const [id,label] of [['foundations','Beginner lessons'],['lessons','Full course'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
+  for(const [id,label] of [['foundations','Beginner lessons'],['notebook','My notebook'],['lessons','Full course'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
     const control=button(label,()=>{learningView=id;go('Learn')},id===learningView);
     control.setAttribute('aria-pressed',String(id===learningView));
     toolbar.append(control);
   }
   main.append(toolbar);
   toolbar.append(button('Video lessons',()=>go('Videos')));
+  if(learningView==='notebook') return notebookView();
   if(learningView==='foundations') return foundationIndex();
   if(learningView==='reference') return referenceView();
   if(learningView==='vocabulary') return vocabularyView();
@@ -1517,6 +1537,10 @@ function openCourseLesson(id){
     const index=courseIndex.indexOf(entry);
     card.append(button('Back to course',()=>{learningView='lessons';go('Learn')}),
       element('p',track.title+' · '+unit.title,'label'),element('h1',content.title));
+    const book=learner.courseNotes ||= {},record=book[id] ||= {};
+    const tools=element('div','','actions');
+    tools.append(pinLesson(record),button('My notebook',openNotebook));
+    card.append(tools);
     const intro=primers.find(p=>p.id===id);
     if(intro)card.append(button('Explain from the beginning',()=>openPrimer(intro)));
     for(const concept of content.concepts) card.append(element('p',concept));
@@ -1535,10 +1559,11 @@ function openCourseLesson(id){
     const reveal=element('details','','lesson-check');
     reveal.append(element('summary','Show answer and explanation'),element('p',content.answer));
     check.append(element('h2','Check your understanding'),element('p',content.check),reveal);
-    card.append(example,element('p','Common mistake · '+content.trap,'course-note'),check);
+    card.append(example,element('p','Common mistake · '+content.trap,'course-note'),check,courseJournal(id));
     const feedback=element('p','','status-line');
     feedback.setAttribute('aria-live','polite');
     const done=button((learner.courseRead||[]).includes(id)?'Lesson completed':'Mark lesson complete',()=>{
+      record.due ??= afterDays(1);
       learner.courseRead=[...new Set([...(learner.courseRead||[]),id])];
       save();
       done.textContent='Lesson completed';
@@ -1557,6 +1582,7 @@ function openCourseLesson(id){
     const next=courseIndex[index+1];
     if(next) actions.append(button('Next lesson',()=>openCourseLesson(next.content.id)));
     card.append(actions,feedback);
+    tutorPanel(card,{mode:'coach',topic:content.title,prompt:[...content.concepts,content.example,...content.steps].join(' ').slice(0,1800)});
     main.append(card);
   });
 }
@@ -1953,6 +1979,7 @@ function vocabularyView(){
 function progress(){
   const card=element('article');
   const model=correctnessModel();
+  main.append(notebookSummary());
   card.append(element('h1','Your progress'),element('p','Recent accuracy uses up to six attempts per skill. A challenge opens after two correct, unassisted answers on different items.','muted'),
     element('p','Recommendations use '+model.trainedOn+' unassisted answers and scheduled reviews. Check the counts below before drawing conclusions from a small sample. ETS workbook results are tracked separately.','muted'),button('ETS results',()=>go('ETS')));
   for (const [key,t] of Object.entries(topics)){
