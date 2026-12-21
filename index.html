@@ -44,7 +44,7 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 .bar nav{order:3;flex-basis:100%;gap:.28rem}.bar nav button{padding:.4rem .65rem;min-height:42px;border-color:transparent;background:transparent}
 .bar nav button[aria-current=page]{background:var(--green);color:white}
 @media(max-width:870px){.visual-layout,.visual-catalog{grid-template-columns:minmax(0,1fr)}.bar{gap:.4rem}.bar nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}.bar nav button{font-size:.875rem;padding:.35rem .1rem;white-space:normal;overflow-wrap:anywhere}.visual-layout{gap:.55rem}.visual-row{padding:.8rem;gap:.8rem}.visual-thumb{height:7rem;padding:.65rem}.visual-row h2{font-size:1.26rem}.visual-row button{min-height:42px}.visual-text summary{padding:.5rem 0}}
-@media(max-width:500px){.bar nav{grid-template-columns:repeat(4,minmax(0,1fr))}.bar .brand{font-size:1.1rem}.bar .theme-toggle{font-size:.875rem}.bar nav:has(>button:only-child){display:flex}.visual-player .actions{gap:.4rem}.visual-player .actions button{font-size:.9rem;padding:.5rem}.visual-player h1{font-size:2rem}}
+@media(max-width:500px){.bar nav{grid-template-columns:repeat(4,minmax(0,1fr))}.bar .brand{font-size:1.1rem}.bar .theme-toggle{font-size:.875rem}.bar nav:has(>button:only-child){display:flex}.visual-player h1{font-size:2rem}}
 @media(prefers-reduced-motion:reduce){.visual-bar span{transition:none}}
 
 .plan-heading,.retry-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;overflow-wrap:anywhere}
@@ -64,6 +64,92 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 .reflection{background:var(--tint);padding:1rem;border-radius:.6rem}
 .reflection button{margin:.2rem}.reflection button[aria-pressed=true]{background:var(--highlight)}
 @media(max-width:550px){.plan-hero h1{font-size:1.85rem;overflow-wrap:anywhere}.plan-hero .actions{clear:both}.set-ring{margin-left:.4rem;padding:5px}}
+
+/* Keep large tables scrollable inside the exercise and media inside the viewport. */
+main,.grid>*,.visual-layout>*,.visual-row>*,.personal-fields>*,.goal-form>*{min-width:0}
+main{overflow-wrap:anywhere}
+main :is(button,select,input,textarea,img,video,svg){max-width:100%}
+main :is(select,input,textarea){min-width:0}
+.choice input{flex-shrink:0}
+.table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.table-scroll .data-table{overflow-wrap:normal}
+.table-scroll td{white-space:nowrap}
+#focus-badge:empty,.bar .nav-more{display:none}
+.plan-hero small{color:#e6efe4}
+.personal-fields input{padding:.65rem;border:1px solid var(--border);border-radius:.4rem;font:inherit;background:var(--control);color:var(--ink)}
+.visual-player video{object-fit:contain;max-height:85vh;max-height:85svh;background:#0c1f1b}
+.visual-player video:fullscreen{max-height:none;height:100%;width:100%;border-radius:0;background:black}
+.visual-player .video-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;margin-top:.7rem}
+.video-controls :is(button,select){min-height:44px;margin:0;padding:.5rem .65rem;font-size:1rem}
+.video-controls .try-activity{grid-column:1/-1}
+.visual-layout.wide{grid-template-columns:minmax(0,1fr)}
+.visual-layout.wide .visual-player video{max-height:75vh;max-height:75svh}
+.visual-layout.wide>div+div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+@media(min-width:871px) and (min-height:760px){
+  .visual-layout:not(.wide) .visual-player:not(:has(details[open])){position:sticky;top:1rem;align-self:start}
+}
+@media(max-width:870px){
+  .visual-layout.wide>div+div{display:block}
+  .visual-player .video-controls .wide-toggle{display:none}
+  .visual-player .video-controls{grid-template-columns:1fr auto 1fr}
+  .video-controls .try-activity{grid-column:auto}
+  .visual-player video,.visual-layout.wide .visual-player video{max-height:100vh;max-height:100svh}
+  .visual-player video::cue{font-size:100%}
+  .visual-player .label{margin:.8rem 0 .4rem}
+  .bar nav button,main button,.choice,.personal-fields select,.personal-fields input{min-height:44px}
+  .topic{flex-wrap:wrap}
+  .topic>span{flex:1 1 11rem}
+  .profile-settings summary,.visual-text summary,.visual-tool summary{padding:.65rem 0}
+}
+@media(max-width:680px){
+  .bar{padding:.55rem 1rem .35rem;gap:.35rem}
+  .bar .theme-toggle{min-height:44px;margin-left:auto}
+  .bar nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem}
+  .bar nav:has(>button:only-child){display:flex}
+  .bar nav button{font-size:clamp(.8rem,3.7vw,.95rem);letter-spacing:-.02em}
+  .bar nav:has(button:nth-child(n+5)[aria-current]) .nav-more{background:var(--green);color:white}
+  .bar nav .nav-more{display:block;grid-area:1/4;border:1px solid var(--line)}
+  .bar nav:not(.expanded) button:nth-child(n+4):not(.nav-more){display:none}
+  .bar nav button:nth-child(n+4):not(.nav-more){grid-column:span 2}
+  #cloud-state{font-size:.82rem;padding:.25rem 1rem!important}
+  main{padding:.4rem 1rem max(1rem,env(safe-area-inset-bottom))}
+  .plan-heading{gap:0 .6rem}
+  .plan-hero{padding:1.15rem;margin:.55rem 0 1rem}
+  .plan-hero .actions button{flex:1 1 8rem;padding:.55rem .4rem}
+  .plan-hero .actions .primary{flex-basis:100%}
+  .visual-player h1{font-size:clamp(1.65rem,7vw,2rem);letter-spacing:-.035em}
+  .visual-player video,.visual-layout.wide .visual-player video{width:calc(100% + 2rem);max-width:none;margin-inline:-1rem;border-radius:0}
+  .visual-player video:fullscreen{margin:0;width:100%}
+  .visual-player .video-controls{gap:.4rem}
+  .video-controls :is(button,select){padding:.5rem .35rem}
+  .visual-row{grid-template-columns:minmax(0,29%) minmax(0,1fr)}
+  .visual-row button{min-height:44px}
+  .visual-tool{padding:1rem}
+  .visual-figure{padding:.75rem}
+  .visual-dots span{padding:.45rem .15rem}
+  .visual-tool input[type=range]{height:44px}
+  .keypad{grid-template-columns:repeat(4,minmax(0,1fr));max-width:16rem}
+  .keypad button{padding:.4rem}
+  .choice{align-items:flex-start}
+  .choice input{margin-top:.35rem}
+  .data-table :is(th,td){padding:.45rem .35rem}
+  .actions>button{flex:1 1 8rem}
+}
+@media(max-width:400px){
+  .visual-player .video-controls{grid-template-columns:1fr 1fr}
+  .video-controls .try-activity{grid-column:1/-1}
+  .visual-row{gap:.6rem;padding:.7rem}
+  .visual-thumb{padding:.35rem}
+  .plan-hero .set-ring{float:none;margin:0 0 .8rem;display:inline-block}
+  .plan-hero .set-ring b{width:52px;font-size:.9rem}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .visual-layout,.visual-layout.wide{grid-template-columns:minmax(0,1fr)}
+  .visual-player video,.visual-layout.wide .visual-player video{max-height:100vh;max-height:100svh;border-radius:0}
+  .visual-player .video-controls .wide-toggle{display:none}
+  .visual-player .video-controls{grid-template-columns:1fr auto 1fr}
+  .video-controls .try-activity{grid-column:auto}
+}
 </style>
 <header><div class="bar"><span class="brand">GRE Study Room</span><nav aria-label="Study navigation"></nav><span id="focus-badge" class="muted" role="status"></span><button type="button" class="theme-toggle" id="theme-toggle"></button></div></header>
 <div id="cloud-state" role="status" class="muted" style="padding:.5rem 4%;text-align:right"></div>
@@ -258,11 +344,21 @@ function go(next,render){
   leavePage=null;
   visit += 1;
   view = next;
-  nav.replaceChildren(...views.map(name=>{
+  nav.classList.remove('expanded');
+  const more=button('More ▾',()=>{
+    const expanded=nav.classList.toggle('expanded');
+    more.setAttribute('aria-expanded',String(expanded));
+    more.textContent=expanded?'Less ▴':'More ▾';
+  });
+  more.className='nav-more';
+  more.setAttribute('aria-expanded','false');
+  const links=views.map(name=>{
     const link = button(name,()=>go(name));
     if (name===view) link.setAttribute('aria-current','page');
     return link;
-  }));
+  });
+  links.splice(3,0,more);
+  nav.replaceChildren(...links);
   main.replaceChildren();
   (render || pages[next])();
   main.focus({preventScroll:true});
@@ -356,7 +452,12 @@ function questionTable(data){
     body.append(row);
   }
   table.append(element('caption',data.caption),head,body);
-  return table;
+  const scroller=element('div','','table-scroll');
+  scroller.tabIndex=0;
+  scroller.setAttribute('role','region');
+  scroller.setAttribute('aria-label',data.caption);
+  scroller.append(table);
+  return scroller;
 }
 function sourceLine(source){
   const line=element('p','','muted');

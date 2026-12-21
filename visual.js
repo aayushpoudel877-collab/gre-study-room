@@ -311,7 +311,7 @@ function visualOpen(v,skip=false){
     clip.append(track);
     const transcript=element('details','','visual-text');
     transcript.append(element('summary','Transcript and chapter links'));
-    const tools=element('div','','actions');
+    const tools=element('div','','video-controls');
     const activity=visualActivity(v,record);
     const jump=()=>{clip.pause();activity.tabIndex=-1;activity.focus({preventScroll:true});activity.scrollIntoView({block:'start'});};
     for(const [name,line,seconds] of v.chapters){
@@ -320,14 +320,33 @@ function visualOpen(v,skip=false){
     const speed=element('select');speed.setAttribute('aria-label','Playback speed');
     for(const rate of [.75,1,1.25,1.5,2]){const opt=element('option',rate+'×');opt.value=rate;opt.selected=rate===1;speed.append(opt);}
     speed.onchange=()=>{clip.playbackRate=Number(speed.value);};
-    tools.append(button('Try the activity ↓',jump,true),button('Replay 10s',()=>{clip.currentTime=Math.max(0,clip.currentTime-10);}),speed);
+    const wide=button('Wide view',()=>{
+      const on=wrap.classList.toggle('wide');
+      wide.setAttribute('aria-pressed',String(on));
+      wide.textContent=on?'Split view':'Wide view';
+      clip.scrollIntoView({block:'center'});
+    });
+    wide.className='wide-toggle';
+    wide.setAttribute('aria-pressed','false');
+    const startActivity=button('Try activity ↓',jump,true);
+    startActivity.classList.add('try-activity');
+    const replay=button('Replay 10s',()=>{clip.currentTime=Math.max(0,clip.currentTime-10);});
+    tools.append(replay,speed,wide,startActivity);
+    clip.onratechange=()=>{if([...speed.options].some(o=>Number(o.value)===clip.playbackRate))speed.value=String(clip.playbackRate);};
+    const landscape=matchMedia('(orientation:landscape) and (max-height:520px)');
+    const fitVideo=()=>{
+      if(landscape.matches&&!clip.paused&&!document.fullscreenElement)
+        requestAnimationFrame(()=>clip.scrollIntoView({block:'center'}));
+    };
+    landscape.addEventListener('change',fitVideo);
+    clip.onplay=fitVideo;
     clip.onended=()=>{record.watched=true;record.at=0;save();};
     clip.onloadedmetadata=()=>{if(record.at>2 && record.at<clip.duration-2)clip.currentTime=record.at;};
     const remember=()=>{if(!clip.ended && clip.currentTime>0){record.at=Math.floor(clip.currentTime);save();}};
     clip.onpause=remember;
-    leavePage=()=>{clip.onpause=null;clip.pause();remember();};
-    clip.onerror=()=>{transcript.open=true;clip.replaceWith(element('p','Video unavailable. Read the transcript or go straight to the activity.'));};
-    card.append(button('← All visual lessons',()=>go('Videos')),element('p','01   /   '+v.subject+' · '+v.duration+' sec · Original GRE practice','label'),element('h1',v.title),clip,tools,transcript);
+    leavePage=()=>{landscape.removeEventListener('change',fitVideo);clip.onpause=null;clip.pause();remember();};
+    clip.onerror=()=>{wide.remove();speed.remove();replay.remove();transcript.open=true;clip.replaceWith(element('p','Video unavailable. Read the transcript or go straight to the activity.'));};
+    card.append(button('← All visual lessons',()=>go('Videos')),element('p',String(visualLessons.indexOf(v)+1).padStart(2,'0')+'   /   '+v.subject+' · '+v.duration+' sec · Original GRE practice','label'),element('h1',v.title),clip,tools,transcript);
     const side=element('div');side.append(activity,visualCheck(v,record));
     const wrap=element('div','','visual-layout');wrap.append(card,side);main.append(wrap);
     if(skip)requestAnimationFrame(jump);
