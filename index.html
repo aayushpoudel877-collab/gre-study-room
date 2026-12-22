@@ -377,6 +377,19 @@ button[aria-pressed=true]:not(.primary){color:var(--accent);background:var(--hig
 .recall-question{font-size:1.15rem;line-height:1.65;white-space:pre-line}
 .recall-room .lesson-example>.actions{margin-bottom:1rem}
 @media(max-width:600px){.notebook-entry .actions,.notebook-summary .actions{width:100%}.library-controls button{font-size:.875rem;padding:.55rem .8rem}}
+.trap-intro{padding:clamp(1rem,4vw,2.5rem) 0 1rem}.trap-intro h1{max-width:18ch;margin:0}.trap-intro p{max-width:62ch;font-size:1.08rem}
+.trap-list{list-style:none;padding:0;margin:0}
+.trap-list li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 0 .85rem 1rem;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.trap-list li.due{border-left-color:#e08a2e}.trap-list li.beaten{border-left-color:#29a366}
+.trap-list b,.trap-list small{display:block}.trap-list small{color:var(--muted);font-size:.92rem}.trap-list button{flex:none}
+.trap-question legend{white-space:pre-line;font-size:1.2rem;line-height:1.5}
+.trap-result{scroll-margin-top:7rem}.trap-verdict{border-left:4px solid #29a366;padding:.2rem 0 .2rem 1.2rem;margin:1.5rem 0}.trap-verdict.caught{border-left-color:#e08a2e}
+.trap-verdict h2{margin:0}.trap-verdict p{max-width:65ch}.trap-nepali summary{cursor:pointer;color:var(--link);min-height:44px;display:flex;align-items:center}
+.trap-map{margin:0}.trap-map>div{display:grid;grid-template-columns:minmax(6rem,11rem) 1fr;gap:1rem;padding:.9rem .8rem;border-bottom:1px solid var(--line)}
+.trap-map .right{background:color-mix(in srgb,#29a366 12%,var(--surface))}
+.trap-map dt{font-weight:650;font-size:1.12rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.trap-map dt small{display:block;font-weight:500;font-size:.85rem;color:var(--muted)}
+.trap-map dd{margin:0}.trap-map dd b,.trap-map dd span{display:block}
+@media(max-width:560px){.trap-map>div{grid-template-columns:1fr;gap:.3rem}}
 </style>
 <header>
   <div class="bar">
@@ -420,6 +433,7 @@ button[aria-pressed=true]:not(.primary){color:var(--accent);background:var(--hig
 <script src="./workbook.js"></script>
 <script src="./reading-lab.js"></script>
 <script src="./games.js"></script>
+<script src="./traps.js"></script>
 <script src="./personal.js"></script>
 <script src="./visual.js"></script>
 <script>
@@ -584,7 +598,7 @@ async function boot(){
 }
 const main = document.querySelector('main');
 const nav = document.querySelector('nav');
-const views = ['Today','Learn','Videos','Reading','ETS','Practice','Writing','Tests','Progress','Resources'];
+const views = ['Today','Learn','Traps','Videos','Reading','ETS','Practice','Writing','Tests','Progress','Resources'];
 let view = 'Today';
 let timer;
 let visit = 0;
@@ -2083,7 +2097,7 @@ function resources(){
   }
   main.append(card);
 }
-const pages={Videos:visualHub,ETS:workBook,Today:today,Reading:readingLab,Learn:learning,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
+const pages={Traps:trapsView,Videos:visualHub,ETS:workBook,Today:today,Reading:readingLab,Learn:learning,Practice:practice,Writing:writing,Tests:tests,Progress:progress,Resources:resources};
 if (notice) boot();
 </script>
 </html>

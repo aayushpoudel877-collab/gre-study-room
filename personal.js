@@ -249,6 +249,7 @@ function personalToday(){
   grid.append(retryBook(),activityWeek());
   main.append(grid);
   }
+  main.querySelector('.hero').after(trapCard());
   if(!recallDue)main.append(notebookSummary());
   const extra=element('section','','study-links'), links=element('div','','actions'),d=learner.diagnostic;
   const next=visualNext();
