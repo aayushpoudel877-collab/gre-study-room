@@ -485,17 +485,23 @@ function applyTheme(theme){
 applyTheme(window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');
 document.getElementById('theme-toggle')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 const learner = {attempts:[],language:'English',essay:'',diagnostic:null,writingDeadline:null};
+const localKey='gre-study-room-v1';
+let localOnly=false; // no database on this server: keep the record in the visitor's own browser
 let storageAvailable=false, revision=0, dirty=false, writingCloud=false, pendingSave, conflict=false;
 const cloudPath='./api/progress/me';
 const notice=document.getElementById('cloud-state');
 function cloudNotice(message,retry){
   if (!notice) return;
-  notice.classList.toggle('connected',message==='Turso connected'||message==='Saved to Turso');
+  notice.classList.toggle('connected',message==='Turso connected'||message==='Saved to Turso'||message==='Saved in this browser');
   notice.replaceChildren(message);
   if (retry) notice.append(' ',button('Retry',retry));
 }
 function save(){
   learner.savedAt=Date.now();
+  if (localOnly && !conflict){
+    try { localStorage.setItem(localKey,JSON.stringify(learner)); cloudNotice('Saved in this browser'); }
+    catch { cloudNotice('This browser is not letting the page save. Progress will be lost when you leave.'); }
+  }
   if (!storageAvailable) return;
   dirty=true;
   if (!pendingSave && !writingCloud && !conflict){
@@ -530,7 +536,7 @@ window.addEventListener('beforeunload',event=>{
 });
 function syncCard(){
   const box=element('section');
-  box.append(element('h2','Study records'),element('p',storageAvailable?'One private Turso profile across your devices. Use one tab at a time.':'Preview only. Nothing in this session will be saved.'));
+  box.append(element('h2','Study records'),element('p',storageAvailable?'One private Turso profile across your devices. Use one tab at a time.':'Your progress is saved in this browser only. Other people and your other devices cannot see it, and clearing this site’s data deletes it.'));
   if (storageAvailable && !revision && !dirty && !writingCloud){
     let old;
     try { old=JSON.parse(localStorage.getItem('gre-study-room-v1')); } catch {}
@@ -547,6 +553,7 @@ async function boot(){
   cloudNotice('Connecting to your study room…');
   try {
     const status=await connected;
+    if (!status && location.protocol!=='file:') throw Error();
     if (status?.sync==='turso'){
       const response=await fetch(cloudPath,{signal:AbortSignal.timeout(20000)});
       if (response.ok){
@@ -558,10 +565,21 @@ async function boot(){
       storageAvailable=true;
       cloudNotice('Turso connected');
       document.addEventListener('visibilitychange',()=>{if(document.hidden) pushCloud();});
-    } else cloudNotice('Preview only · Progress will be lost when you leave. Connect Turso to save.');
+    } else {
+      localOnly=true;
+      let kept;
+      try { kept=JSON.parse(localStorage.getItem(localKey)); } catch {}
+      if (Array.isArray(kept?.attempts)) Object.assign(learner,kept);
+      cloudNotice('Saved in this browser');
+      window.addEventListener('storage',event=>{
+        if (event.key!==localKey && event.key!==null) return;
+        conflict=true;
+        cloudNotice('Another tab saved changes. This tab has stopped saving. Copy any draft, then reload.',()=>location.reload());
+      });
+    }
     go('Today');
   } catch {
-    cloudNotice('Could not load your cloud record. Reload before studying.',()=>location.reload());
+    cloudNotice('Could not load your study record. Reload before studying.',()=>location.reload());
   }
 }
 const main = document.querySelector('main');

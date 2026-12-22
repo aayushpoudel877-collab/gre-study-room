@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.mjs": {"includeFiles": "{index.html,*.js,vocabulary/*.js,media/*}"}
+  },
+  "rewrites": [{"source": "/(.*)", "destination": "/api"}]
+}
