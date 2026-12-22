@@ -252,7 +252,8 @@ assert.equal(vm.runInContext(`(()=>{
     censusSet.items.every(q=>gradeQuestion(q,q.key));
 })()`,sandbox),true);
 assert.doesNotMatch(script,/scaledEstimate\(|essayEstimate\(/);
-assert.doesNotMatch(script,/localStorage\.setItem/);
+// The only browser write is the one guarded by localOnly; the saving check below proves a Turso record stays out of it.
+assert.equal(script.match(/localStorage\.setItem/g).length,1);
 assert.equal(vm.runInContext(`(()=>{
   const original={...learner};
   try {
@@ -503,6 +504,18 @@ const depth=JSON.parse(vm.runInContext(`(()=>{
 })()`,sandbox));
 assert.deepEqual(depth,{thin:[],unserved:[],shared:[],repeatedIds:0,samples:['6true','4true','2true']});
 console.log('Every topic reaches hard questions, and Mock 7 shares none with practice or other mocks.');
+const localSave=JSON.parse(vm.runInContext(`(()=>{
+  const box={},real=localStorage;
+  localStorage={getItem:key=>box[key]??null,setItem:(key,value)=>{box[key]=value;}};
+  const learnerId=()=>JSON.parse(box[localKey]||'{}').probe;
+  learner.probe=1; save(); const before=learnerId()??null;
+  localOnly=true; save(); const kept=learnerId();
+  conflict=true; learner.probe=2; save(); const blocked=learnerId();
+  localOnly=conflict=false; delete learner.probe; localStorage=real;
+  return JSON.stringify({before,kept,blocked});
+})()`,sandbox));
+assert.deepEqual(localSave,{before:null,kept:1,blocked:1});
+console.log('Browser-only saving works and stops when another tab has newer work.');
 console.log('Mastery tracing, correctness model, scaled estimates and calculator checks passed.');
 
 async function checkServer(check,{env={},args=[]}={}) {

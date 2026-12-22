@@ -175,7 +175,7 @@ function offlineAnswer(input,notes){
   return [intro,...notes.map(note=>note.title+': '+note.body+' ['+note.id+']')].join('\n\n');
 }
 
-createServer(async (req,res)=>{
+export const server=createServer(async (req,res)=>{
   const path = req.url?.split('?')[0];
   if (accessToken && !authorized(req)) {
     res.writeHead(401,{'WWW-Authenticate':'Basic realm="GRE Study Room", charset="UTF-8"','Cache-Control':'no-store'});
@@ -213,7 +213,7 @@ createServer(async (req,res)=>{
     return res.end(req.method==='HEAD'?undefined:page.body.subarray(start,end+1));
   }
   if (req.method==='GET' && page) {
-    res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+    res.writeHead(200,{'Content-Type':page.type,...(accessToken?{}:{'Cache-Control':'public, max-age=0, s-maxage=86400'}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
     res.end(page.body);
     return;
   }
@@ -248,13 +248,16 @@ createServer(async (req,res)=>{
   if (req.method!=='POST' || path!=='/api/tutor') return json(res,404,{error:'Page not found.'});
   if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin') return json(res,403,{error:'Open the tutor directly to send a request.'});
   if (req.headers['content-type']?.split(';')[0]!=='application/json') return json(res,415,{error:'Send a JSON study request.'});
-  if (spentRequests>=requestLimit || inFlight>=2) return json(res,429,{error:'The tutor has reached its session limit or is busy. You can continue with local practice.'});
+  // The limit protects the AI quota; built-in notes cost nothing.
+  if (aiEnabled && (spentRequests>=requestLimit || inFlight>=2)) return json(res,429,{error:'The tutor has reached its session limit or is busy. You can continue with local practice.'});
   let input;
   try { input=await readInput(req); }
   catch { return json(res,400,{error:'Check the length and format of your submission.'}); }
-  if (spentRequests>=requestLimit || inFlight>=2) return json(res,429,{error:'The tutor is busy or has reached its session limit.'});
+  if (aiEnabled && (spentRequests>=requestLimit || inFlight>=2)) return json(res,429,{error:'The tutor is busy or has reached its session limit.'});
   spentRequests++;
   inFlight++;
   try { return json(res,200,await coach(input)); }
   finally { inFlight--; }
-}).listen(port, '0.0.0.0',()=>console.log('Study Room listening on port '+port));
+});
+// On Vercel, api/index.mjs passes requests to this server.
+if (!process.env.VERCEL) server.listen(port, '0.0.0.0',()=>console.log('Study Room listening on port '+port));

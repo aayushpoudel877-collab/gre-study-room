@@ -31,12 +31,16 @@ Then open http://localhost:3000. Without Docker, run `node server.mjs` (Node.js 
 
 On the GitHub repository page, choose **Code → Codespaces → Create codespace on main**. The dev container starts the server and forwards port **3000** as private. Open that port in the browser. Core study, grading, and timed tests work without an AI provider key.
 
+### Public site
+
+The public site runs on Vercel. `api/index.mjs` passes every request to the same `server.mjs`, and `vercel.json` routes them there. It has no database and no AI key: each visitor's progress stays in their own browser, and the tutor answers from the built-in notes. Never add the Turso variables or `GROQ_API_KEY` to that project, because the server would then hold one shared record. To update it, deploy a clean copy of `main` with `vercel deploy --prod`.
+
 ### Personal cloud workspace
 
 Keep port 3000 private. One server holds one learner profile. Everyone with access to the workspace can see the same progress. Use only trusted code and keep repository write access restricted. Restart an existing Codespace after adding secrets.
 
 - Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN as Codespaces secrets for a dedicated database. Outside Codespaces also set GRE_TUTOR_ACCESS_TOKEN and sign in as student over HTTPS. Never expose the port publicly without authentication.
-- Progress, mock answers, drafts and review schedules are saved in Turso. If storage is unconfigured the app opens a temporary preview. A previous browser record can be copied once from Progress when the cloud profile is empty. The app never deletes old data.
+- Progress, mock answers, drafts and review schedules are saved in Turso. If storage is unconfigured, progress is saved in the browser instead. A previous browser record can be copied once from Progress when the cloud profile is empty. The app never deletes old data.
 - Wait for “Saved to Turso” before closing. Work on one device at a time. If another tab has already saved, copy out any drafts before reloading. The server rejects stale revisions and records over 2 MB.
 - GROQ_API_KEY enables openai/gpt-oss-120b. Set GRE_AI=off to use only built-in study notes. GRE_AI_MODEL overrides the model. A custom GRE_AI_ENDPOINT uses GRE_AI_API_KEY independently. Check provider quotas before use. When you ask the tutor, your question, exercise and study context or submitted draft are sent to the provider. Keys stay on the server.
 - Open Reading for six new original arguments and 42 questions on published prose. Choose a passage or retry previously missed items. The explanations follow your attempt. Use Tests for timed sessions without coaching.
