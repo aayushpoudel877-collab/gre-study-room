@@ -56,7 +56,7 @@ function nextSessionItem(session){
   const desired=levelFor(key);
   const previous=new Map(learner.attempts.map(a=>[a.id,a.when]));
   const pool=questions.filter(q=>q.topic===key&&!used.has(q.id));
-  return pool.sort((a,b)=>Math.abs(a.level-desired)-Math.abs(b.level-desired)||(previous.get(a.id)||0)-(previous.get(b.id)||0))[0]||pick(key);
+  return pool.sort((a,b)=>Math.abs(Math.min(a.level,2)-desired)-Math.abs(Math.min(b.level,2)-desired)||(previous.get(a.id)||0)-(previous.get(b.id)||0))[0]||pick(key);
 }
 function dailyStart(minutes){
   learner.daily={day:dayKey(),minutes,count:sessionSize(minutes),results:[],current:null};

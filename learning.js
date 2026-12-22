@@ -422,7 +422,15 @@ const quickReference=[
   ['Counting','Permutations: n!/(n − r)!. Combinations: n!/[r!(n − r)!]. For two sets, subtract the overlap once from the sum of the counts.'],
   ['Reading comprehension','Main idea = the author’s central claim. For detail and inference, point to evidence and match how strong the passage’s claim is.'],
   ['Text completion and sentence equivalence','Predict words from the clues before using the choices. In sentence equivalence, both choices must fit and create equivalent meanings.'],
-  ['Analytical Writing','Answer the exact task, state the extent of agreement, develop reasons with examples, and explain a meaningful limit or counterargument.']
+  ['Analytical Writing','Answer the exact task, state the extent of agreement, develop reasons with examples, and explain a meaningful limit or counterargument.'],
+  ['Algebraic identities','a² − b² = (a + b)(a − b). (a + b)² = a² + 2ab + b². (a + b)² − (a − b)² = 4ab. Use them to find x² + y² or xy without solving for x and y.'],
+  ['Special right triangles','45-45-90: sides x, x, x√2. 30-60-90: sides x, x√3, 2x, with x opposite 30°. Whole-number sets: 3-4-5, 5-12-13, 8-15-17, 7-24-25 and their multiples.'],
+  ['Divisibility tests','By 3 or 9: the digit sum is. By 4: the last two digits are. By 6: even and divisible by 3. By 8: the last three digits are. Number of divisors: add 1 to each prime’s exponent and multiply.'],
+  ['Remainders and units digits','If n leaves remainder r when divided by d, then n = dq + r. Add or multiply remainders, then reduce. Units digits of powers repeat: for 2, 3, 7 and 8 the cycle has 4 steps; for 4 and 9 it has 2.'],
+  ['Normal distribution','About 34% of values fall within one standard deviation on each side of the mean, 14% in the next, and 2% beyond that. So about 68% lie within one standard deviation and 96% within two.'],
+  ['Mixtures and interest','Mixture: track the amount of the pure ingredient before and after. Simple interest = principal × rate × years. Compound: principal × (1 + r/n)ⁿᵗ for n periods a year over t years.'],
+  ['Signal words in completions','Contrast: although, yet, far from, despite, once … now. Support: because, indeed, so … that. A colon or semicolon often introduces a restatement, so use the words after it to predict the blank.'],
+  ['Short argument questions','Find the conclusion and the evidence, then the gap between them. Weaken: offer another cause. Strengthen: rule one out. Assumption: negate the choice; if the argument collapses, that is the answer. Paradox: find a fact that lets both statements be true.']
 ];
 
 const vocabDeck=[

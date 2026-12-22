@@ -9,7 +9,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','strategy-notes.js','learner-model.js',
+const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
   ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
@@ -85,7 +85,7 @@ const checks = vm.runInContext(script.replace("go('Today');","") + `
   });
 `, sandbox);
 assert.deepEqual(JSON.parse(checks),{
-  count:383,uniqueIds:383,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
+  count:514,uniqueIds:514,validKeys:true,uniqueOptions:true,repeated:1,distinct:2,hinted:1,recommended:'percent',checks:[true,false,false]
 });
 
 const courseChecks=JSON.parse(vm.runInContext(`
@@ -105,7 +105,7 @@ assert.equal(courseChecks.lessonCount,courseChecks.uniqueIds);
 assert.ok(courseChecks.lessonCount>=35);
 assert.equal(courseChecks.wordCount,60);
 assert.equal(courseChecks.uniqueWords,60);
-assert.ok(courseChecks.referenceCount>=13);
+assert.ok(courseChecks.referenceCount>=21);
 assert.equal(courseChecks.complete,true);
 assert.equal(courseChecks.validLinks,true);
 assert.deepEqual(courseChecks.uncoveredSkills,[]);
@@ -120,7 +120,7 @@ assert.equal(corpus.length,38);
 assert.deepEqual(JSON.parse(vm.runInContext(`JSON.stringify({
   notes:Object.keys(topics).every(topic=>strategyNotes.filter(note=>note.topic===topic).length===1),
   prompts:issuePrompts.length,unique:new Set([...essayPrompts,...issuePrompts].map(item=>item.id)).size===essayPrompts.length+issuePrompts.length,
-  scoring:essayScoring.map(([score])=>score).join()})`,sandbox)),{notes:true,prompts:10,unique:true,scoring:'6,5,4,3,2–1'});
+  scoring:essayScoring.map(([score])=>score).join()})`,sandbox)),{notes:true,prompts:20,unique:true,scoring:'6,5,4,3,2–1'});
 assert.ok(holdout.every(([q,id])=>!Object.values(labeledQueries).flat().includes(q) && corpus.some(note=>note.id===id)));
 console.log('Retrieval holdout: BM25 '+retrievalScores.bm25.top3+'/'+holdout.length+' vs hybrid '+retrievalScores.hybrid.top3+'/'+holdout.length+' at top 3.');
 
@@ -382,8 +382,8 @@ const upgradeChecks=JSON.parse(vm.runInContext(`JSON.stringify(assessmentForms.m
     graded:verbal.flat().every(q=>gradeQuestion(q,q.key))
   };
 }))`,sandbox));
-assert.deepEqual(upgradeChecks,Array(6).fill({sentence:true,selectAll:true,fiveChoiceSingles:true,graded:true}));
-console.log('All six mocks have five-choice completions and every reading format in each verbal section.');
+assert.deepEqual(upgradeChecks,Array(7).fill({sentence:true,selectAll:true,fiveChoiceSingles:true,graded:true}));
+console.log('All seven mocks have five-choice completions and every reading format in each verbal section.');
 const kindChecks=JSON.parse(vm.runInContext(`(()=>{
   const kinds={};
   for (const q of questions) kinds[questionKind(q)]=(kinds[questionKind(q)]||0)+1;
@@ -397,7 +397,7 @@ const kindChecks=JSON.parse(vm.runInContext(`(()=>{
     mix:prose.sections.every(section=>section.items.some(q=>q.topic==='equivalence') && section.items.some(q=>q.source))
   });
 })()`,sandbox));
-assert.deepEqual(kindChecks,{kinds:13,smallest:14,sizes:[12,15],minutes:[18,23],whole:true,unique:true,mix:true});
+assert.deepEqual(kindChecks,{kinds:13,smallest:17,sizes:[12,15],minutes:[18,23],whole:true,unique:true,mix:true});
 console.log('Question-type sets and real-prose Verbal sections passed.');
 const gameChecks=JSON.parse(vm.runInContext(`JSON.stringify({
   exact:typedWordMatches(' Laconic ','laconic'), typo:typedWordMatches('laconik','laconic'),
@@ -430,9 +430,9 @@ const formChecks=JSON.parse(vm.runInContext(`
     sentenceLabel:responseLabel(verbal.find(q=>q.type==='sentence'),[0]).length>20
   });
 `,sandbox));
-assert.deepEqual(formChecks,{sizes:Array(6).fill([12,15,15,12,15,15]),sentence:14,selectAllReading:13,fiveChoiceSingle:true,fiveChoiceReading:true,
+assert.deepEqual(formChecks,{sizes:Array(7).fill([12,15,15,12,15,15]),sentence:19,selectAllReading:16,fiveChoiceSingle:true,fiveChoiceReading:true,
   longPassages:true,sentenceKeys:true,quantTypes:true,keyPositions:5,prompts:true,sentenceLabel:true});
-console.log('Six mock forms, select-in-passage and select-all reading checks passed.');
+console.log('Seven mock forms, select-in-passage and select-all reading checks passed.');
 const realMockChecks=JSON.parse(vm.runInContext(`(()=>{
   const items=Object.values(assessmentForms[4]).flat();
   const host=q=>q.source.url.split('/')[2];
@@ -472,7 +472,7 @@ const recomputed=JSON.parse(vm.runInContext(`(()=>{
     const matches=q.options.flatMap((option,index)=>expected.some(e=>same(option,e))?[index]:[]);
     return matches.length!==expected.length || matches.join()!==[...q.key].sort((a,b)=>a-b).join();
   }).map(q=>q.id);
-  const quant=[...extraPractice,...Object.values(assessmentForms[5]).flat()].filter(q=>topics[q.topic].area==='Quant');
+  const quant=[...extraPractice,...hardPractice,...assessmentForms.slice(5).flatMap(form=>Object.values(form).flat())].filter(q=>topics[q.topic].area==='Quant');
   return JSON.stringify({checked:items.length,failures,unchecked:quant.filter(q=>!q.check).map(q=>q.id)});
 })()`,sandbox));
 assert.deepEqual(recomputed.failures,[],'Recomputed answers disagree with the key');
@@ -480,6 +480,29 @@ assert.deepEqual(recomputed.unchecked,[]);
 console.log('Recomputed and confirmed '+recomputed.checked+' Quant answers from their own numbers.');
 const thinTopics=JSON.parse(vm.runInContext(`JSON.stringify(Object.keys(topics).filter(topic=>questions.filter(q=>q.topic===topic).length<14))`,sandbox));
 assert.deepEqual(thinTopics,[],'Every practice topic needs at least 14 questions');
+const depth=JSON.parse(vm.runInContext(`(()=>{
+  const inBank=topic=>questions.filter(q=>q.topic===topic);
+  const quant=Object.keys(topics).filter(topic=>topics[topic].area==='Quant');
+  const text=q=>[q.passage,q.prompt,...(q.options||[])].join('|');
+  const others=[...questions,...advancedQuestions,...assessmentForms.slice(0,6).flatMap(form=>Object.values(form).flat())];
+  const seen=new Set(others.map(text));
+  const ids=[...others,...Object.values(assessmentForms[6]).flat()].map(q=>q.id);
+  const before=learner.attempts;
+  const unserved=Object.keys(topics).filter(topic=>{
+    learner.attempts=inBank(topic).filter(q=>q.level<3).map((q,when)=>({id:q.id,topic,level:q.level,correct:true,hinted:false,confidence:'',when}));
+    return pick(topic).level!==3 || nextSessionItem({results:[{id:'',topic,correct:false}]}).level!==3;
+  });
+  learner.attempts=before;
+  return JSON.stringify({
+    thin:quant.filter(topic=>inBank(topic).length<19 || inBank(topic).filter(q=>q.level===3).length<3),
+    unserved,
+    shared:Object.values(assessmentForms[6]).flat().filter(q=>seen.has(text(q))).map(q=>q.id),
+    repeatedIds:ids.length-new Set(ids).size,
+    samples:sampleEssays.map(item=>item.score+issuePrompts.some(prompt=>prompt.id===item.promptId))
+  });
+})()`,sandbox));
+assert.deepEqual(depth,{thin:[],unserved:[],shared:[],repeatedIds:0,samples:['6true','4true','2true']});
+console.log('Every topic reaches hard questions, and Mock 7 shares none with practice or other mocks.');
 console.log('Mastery tracing, correctness model, scaled estimates and calculator checks passed.');
 
 async function checkServer(check,{env={},args=[]}={}) {
