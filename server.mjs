@@ -29,6 +29,7 @@ const pages = new Map(await Promise.all([
   ['/practice-extra.js','text/javascript; charset=utf-8'],
   ['/mock-six.js','text/javascript; charset=utf-8'],
   ['/practice-hard.js','text/javascript; charset=utf-8'],
+  ['/traps.js','text/javascript; charset=utf-8'],
   ['/mock-seven.js','text/javascript; charset=utf-8'],
   ['/strategy-notes.js','text/javascript; charset=utf-8'],
   ['/benchmarks.js','text/javascript; charset=utf-8'],

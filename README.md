@@ -8,6 +8,12 @@ The course includes 41 lessons, 60 vocabulary cards, 21 quick references and 25 
 
 The seven mock exams use a separate bank of 588 scored questions. The independent mocks show raw counts. The tutor falls back to built-in notes when the configured service is unavailable.
 
+## Traps
+
+Open **Traps** to find the mistakes behind your wrong Quant answers. Each wrong choice comes from one of 17 named mistakes, such as taking a percent of the wrong amount or averaging without weights. After you answer, the page shows how each choice was reached, with a Nepali explanation of the mistake. **Practice** repeats that mistake with new numbers. Two correct answers in a row beat a trap, and it comes back after 3, 7 and 21 days.
+
+The 27 question types generate new numbers each time, so they have no fixed answer key. `check.mjs` solves 200 of each type by a separate method. Trap results do not change the skill estimates.
+
 ## Visual lessons
 
 Open **Videos** to choose a 42–53 second narrated lesson on percentage changes, weighted averages, area, reading evidence or developing an Issue paragraph. Use captions, click a transcript chapter to replay it, or skip to the activity. The short videos are original illustrated examples with synthetic English narration. Each lesson has an independent checkpoint. Progress, playback position on pause and paragraph drafts use the same private record as the rest of the app. Checkpoints do not affect mock scores.

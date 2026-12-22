@@ -10,7 +10,7 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','personal.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -504,6 +504,86 @@ const depth=JSON.parse(vm.runInContext(`(()=>{
 })()`,sandbox));
 assert.deepEqual(depth,{thin:[],unserved:[],shared:[],repeatedIds:0,samples:['6true','4true','2true']});
 console.log('Every topic reaches hard questions, and Mock 7 shares none with practice or other mocks.');
+// Traps: solve each generated question by a second method, mostly by counting or simulating.
+{
+  const near=(a,b)=>Math.abs(a-b)<1e-6;
+  const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+  const pairs=(r,b,test)=>{const bag=[...Array(r).fill('r'),...Array(b).fill('b')];let hit=0,all=0;bag.forEach((x,i)=>bag.forEach((y,j)=>{if(i!==j){all++;if(test(x,y))hit++;}}));return hit/all;};
+  const members=(both,...sizes)=>{const a=new Set(range(1,sizes[0])),b=new Set(range(sizes[0]-both+1,sizes[0]-both+sizes[1]));return [a,b];};
+  const solve={
+    twoRises:v=>{let p=100;p+=p*v.a/100;p+=p*v.b/100;return p-100;},
+    reversePercent:v=>range(1,2000).find(o=>near(o-o*v.p/100,v.s)),
+    percentDrop:v=>range(1,2000).map(i=>i/20).find(p=>near(v.o*(1-p/100),v.s)),
+    mixedGroups:v=>{const girls=1000*v.a/100;return (girls*v.b/100+(1000-girls)*v.c/100)/10;},
+    roundTrip:v=>240/(120/v.a+120/v.b),
+    missingAverage:v=>range(1,200).find(x=>near((v.n*v.a+v.m*x)/(v.n+v.m),v.c)),
+    shareRatio:v=>range(1,v.t).find(x=>x*v.b===(v.t-x)*v.a),
+    bothRed:v=>pairs(v.r,v.b,(x,y)=>x==='r'&&y==='r'),
+    oneEach:v=>pairs(v.r,v.b,(x,y)=>x!==y),
+    committee:v=>{let n=0;for(let i=0;i<v.n;i++)for(let j=i+1;j<v.n;j++)for(let k=j+1;k<v.n;k++)n++;return n;},
+    neither:v=>{const [a,b]=members(v.x,v.a,v.b);return range(1,v.n).filter(i=>!a.has(i)&&!b.has(i)).length;},
+    exactlyOne:v=>{const [a,b]=members(v.x,v.a,v.b);return range(1,200).filter(i=>a.has(i)!==b.has(i)).length;},
+    multiples:v=>range(v.lo,v.hi).filter(i=>i%v.k===0).length,
+    posts:v=>range(0,v.l).filter(i=>i%v.d===0).length*v.c,
+    enlarge:v=>(2*v.k)*(v.a/2*v.k),
+    circleGrowth:v=>{const r=1+v.p/100;return (r*r-1)*100;},
+    circleArea:v=>(v.d/2)**2,
+    rightTriangle:v=>{const other=range(1,v.hyp).find(x=>x*x+v.leg*v.leg===v.hyp*v.hyp);return v.leg*other/2;},
+    twoRoots:v=>range(-50,50).filter(x=>(x-v.a)**2===v.b**2).reduce((a,b)=>a*b,1),
+    greatestSquare:v=>Math.max(...range(-v.a,v.b).map(x=>x*x)),
+    sumSquares:v=>{const x=range(1,v.s).find(x=>x*(v.s-x)===v.p);return x*x+(v.s-x)**2;},
+    powerOfPower:v=>range(1,99).find(n=>2n**BigInt(n)===(2n**BigInt(v.a))**BigInt(v.b)*2n**BigInt(v.c)),
+    workTogether:v=>range(1,400).map(i=>i/4).find(t=>near(t/v.a+t/v.b,1))
+  };
+  const plain=s=>s.replace(/−/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'**'+[...m].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
+  const number=s=>{const t=plain(s).replace(/[$%π]| cm\*\*2/g,'');return t.includes('/')?t.split('/').reduce((a,b)=>a/b):Number(t);};
+  const points=range(-120,120).map(i=>i/4);
+  const holds=(rule,x)=>{const p=plain(rule).split(' ').map(t=>t==='x'?x:t==='<'||t==='>'?t:Number(t));for(let i=1;i<p.length;i+=2)if(!(p[i]==='<'?p[i-1]<p[i+1]:p[i-1]>p[i+1]))return false;return true;};
+  const special={
+    flipOne:(q,s)=>points.every(x=>holds(s,x)===(q.v.b-q.v.a*x<q.v.c)),
+    flipRange:(q,s)=>points.every(x=>holds(s,x)===(q.v.a<-x&&-x<q.v.b)),
+    addPowers:(q,s)=>{const [b,e]=plain(s).split('**');return BigInt(b)**BigInt(e)===BigInt(q.v.k)*BigInt(q.v.k)**BigInt(q.v.a);},
+    compareKind:(q,s)=>{
+      const value=(t,x)=>{const e=t.replace('x²','(x*x)').replace(/(\d)([x(])/,'$1*$2');return Function('x','return '+e)(x);};
+      const ok={'x > 0':x=>x>0,'x is a real number':()=>true,'x is an integer greater than 1':x=>Number.isInteger(x)&&x>1,'0 < x < 1':x=>x>0&&x<1}[q.v.given];
+      const signs=new Set(points.filter(ok).map(x=>Math.sign(value(q.v.A,x)-value(q.v.B,x))));
+      return vm.runInContext('comparison',sandbox)[signs.size>1?3:signs.has(1)?0:signs.has(-1)?1:2]===s;
+    }
+  };
+  const types=vm.runInContext('Object.keys(trapTypes)',sandbox),names=vm.runInContext('Object.keys(mistakes)',sandbox);
+  assert.deepEqual([...types].sort(),[...Object.keys(solve),...Object.keys(special)].sort());
+  for(const type of types)for(let i=0;i<200;i++){
+    const q=vm.runInContext('makeTrap',sandbox)(type);
+    assert.equal(new Set(q.options.map(o=>o.value)).size,4);
+    for(const o of q.options){
+      const right=special[type]?special[type](q,o.value):near(number(o.value),solve[type](q.v));
+      assert.equal(right,!o.mistake,type+': '+q.prompt+' -> '+o.value);
+      if(o.mistake)assert.ok(names.includes(o.mistake)&&o.why);
+    }
+    assert.doesNotMatch([q.prompt,q.work,...q.options.flatMap(o=>[o.value,o.why||''])].join(' | '),/NaN|Infinity|null|--|\^|\d\.\d{5}/);
+  }
+  const reach=vm.runInContext('trapReach',sandbox);
+  for(const id of names){
+    assert.ok(id==='assume'||Object.values(reach).filter(list=>list.includes(id)).length>=2,id+' needs two question types');
+    assert.match(vm.runInContext('mistakes',sandbox)[id].nepali,/[\u0900-\u097f]/);
+  }
+  for(let i=0;i<50;i++){
+    const route=vm.runInContext('trapCheckTypes()',sandbox);
+    assert.equal(new Set(route).size,12);
+    assert.equal(new Set(route.flatMap(type=>[...reach[type]])).size,names.length);
+  }
+  const plan=JSON.parse(vm.runInContext(`(()=>{
+    const s={},q=makeTrap('percentDrop'),bad=q.options.find(o=>o.mistake==='base'),good=q.options.find(o=>!o.mistake),day=86400000,out=[];
+    const step=(choice,now)=>{recordTrap(s,q,choice,now);out.push([s.base.caught,s.base.streak,(s.base.due-now)/day]);};
+    step(bad,0);step(good,1);step(good,2);step(good,3);step(good,4*day);step(bad,5*day);
+    return JSON.stringify({out,only:Object.keys(s)});
+  })()`,sandbox));
+  assert.deepEqual(plan.only,['base']);
+  assert.deepEqual(plan.out.map(row=>row.slice(0,2)),[[1,0],[1,1],[1,2],[1,2],[1,3],[2,0]]);
+  assert.equal(plan.out[2][2],3);assert.equal(plan.out[4][2],7);assert.equal(plan.out[5][2],0);
+  console.log('Solved '+types.length*200+' generated trap questions by a second method. Repeat checks and coverage passed.');
+}
+
 const localSave=JSON.parse(vm.runInContext(`(()=>{
   const box={},real=localStorage;
   localStorage={getItem:key=>box[key]??null,setItem:(key,value)=>{box[key]=value;}};
