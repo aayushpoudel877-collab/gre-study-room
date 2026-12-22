@@ -1,3 +1,4 @@
+import './benchmarks.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { timingSafeEqual } from 'node:crypto';
@@ -10,11 +11,18 @@ import { openStore, validSyncId } from './progress-store.mjs';
 const pages = new Map(await Promise.all([
   ['/index.html','text/html; charset=utf-8'],
   ['/curriculum.js','text/javascript; charset=utf-8'],
+  ['/notebook.js','text/javascript; charset=utf-8'],
+  ['/foundations.js','text/javascript; charset=utf-8'],
   ['/learning.js','text/javascript; charset=utf-8'],
   ['/advanced.js','text/javascript; charset=utf-8'],
   ...['target-1','target-2','target-3','target-4','review'].map(name=>['/vocabulary/'+name+'.js','text/javascript; charset=utf-8']),
   ['/assessment.js','text/javascript; charset=utf-8'],
   ['/learner-model.js','text/javascript; charset=utf-8'],
+  ['/personal.js','text/javascript; charset=utf-8'],
+  ['/visual.js','text/javascript; charset=utf-8'],
+  ...['percent','area','mean','reading','issue'].flatMap(name=>[
+    ['/media/'+name+'.mp4','video/mp4'],['/media/'+name+'.vtt','text/vtt; charset=utf-8']
+  ]),
   ['/games.js','text/javascript; charset=utf-8'],
   ['/mock-forms.js','text/javascript; charset=utf-8'],
   ['/real-mock.js','text/javascript; charset=utf-8'],
@@ -23,25 +31,32 @@ const pages = new Map(await Promise.all([
   ['/practice-hard.js','text/javascript; charset=utf-8'],
   ['/mock-seven.js','text/javascript; charset=utf-8'],
   ['/strategy-notes.js','text/javascript; charset=utf-8'],
+  ['/benchmarks.js','text/javascript; charset=utf-8'],
+  ['/workbook.js','text/javascript; charset=utf-8'],
+  ['/reading-lab.js','text/javascript; charset=utf-8'],
   ['/classic-reading.js','text/javascript; charset=utf-8'],
   ['/practice-more.js','text/javascript; charset=utf-8']
 ].map(async ([path,type])=>[path,{type,body:await readFile(new URL('.'+path,import.meta.url))}])));
 const accessToken = process.env.GRE_TUTOR_ACCESS_TOKEN?.trim();
 // Free OpenAI-compatible chat endpoint: Pollinations (no key) by default; Ollama, Groq or a self-hosted adapter by env.
-const aiEnabled=process.env.GRE_AI!=='off';
-const aiUrl=new URL(process.env.GRE_AI_ENDPOINT?.trim()||'https://text.pollinations.ai/openai');
-const aiModel=process.env.GRE_AI_MODEL?.trim()||'openai';
-const aiKey=process.env.GRE_AI_API_KEY?.trim();
+const groq=process.env.GROQ_API_KEY?.trim() && !process.env.GRE_AI_ENDPOINT?.trim();
+const aiEnabled=process.env.GRE_AI!=='off' && Boolean(groq || process.env.GRE_AI_ENDPOINT?.trim());
+const aiUrl=new URL(process.env.GRE_AI_ENDPOINT?.trim()||'https://api.groq.com/openai/v1/chat/completions');
+const aiModel=process.env.GRE_AI_MODEL?.trim()||(groq?'openai/gpt-oss-120b':'openai');
+const aiKey=groq?process.env.GROQ_API_KEY.trim():process.env.GRE_AI_API_KEY?.trim();
 const loopback=['127.0.0.1','localhost','[::1]','host.docker.internal','ollama'];
 if(aiUrl.username || aiUrl.password || aiUrl.hash || !(aiUrl.protocol==='https:' || (aiUrl.protocol==='http:' && loopback.includes(aiUrl.hostname)))){
   throw new Error('GRE_AI_ENDPOINT must be HTTPS or a local http address.');
 }
 const port = Number(process.env.PORT || 3000);
 let spentRequests = 0;
+setInterval(()=>{spentRequests=0;},3600000).unref();
 let inFlight = 0;
 const requestLimit = 60;
 const retrieve=createRetriever(trainTopicModel());
 const store=await openStore();
+const privateWorkspace=process.env.CODESPACES==='true' && Boolean(process.env.CODESPACE_NAME);
+if ((store.kind==='turso' || groq) && !accessToken && !privateWorkspace) throw new Error('Set GRE_TUTOR_ACCESS_TOKEN before using cloud services.');
 const notesById=new Map(corpus.map(note=>[note.id,note]));
 const wordNotes=new Map(vocabulary.targetCards.map(card=>[card.term,vocabulary.vocabReference(card)]));
 for(const note of wordNotes.values()) notesById.set(note.id,note);
@@ -93,6 +108,7 @@ async function readInput(req) {
   if(body.mode==='vocabulary' && !wordNotes.has(word)) throw new Error('Choose a word from the target deck.');
   return {
     mode:body.mode,
+    evidenceId:typeof body.evidenceId==='string'?body.evidenceId.slice(0,15):'',
     ...(word?{word}:{}),
     text,
     exercise:typeof body.prompt === 'string' ? body.prompt.slice(0,2500) : '',
@@ -110,12 +126,26 @@ async function coach(input) {
   const notes=input.mode==='vocabulary'?[wordNotes.get(input.word)]:retrieve(essay?'issue essay rubric thesis argument revision':[
     input.skill,input.exercise,input.text
   ].filter(Boolean).join(' '));
+  const {items,pdf,census}=globalThis.greEvidence;
+  const item=items.find(q=>q.id===input.evidenceId);
+  const evidence=[];
+  if(essay){
+    evidence.push({id:'ets-issue',title:'ETS · Practice Test 3 reader commentary',url:pdf('writing-responses',18),
+      body:'Comparison notes on published examples. Pages 18–19: the level 6 writer connects persuasive evidence to a nuanced position. Pages 23–24: level 5 is clear but some examples need more development. Pages 26–27: level 4 addresses a competing view yet leaves part of the reasoning underdeveloped. Page 30: at level 3, recurring language problems obscure ideas. These examples do not establish a numerical grade for a different essay.'});
+  }else if(input.evidenceId==='census'){
+    evidence.push({id:'census-regions',title:census.title,url:census.url,body:'US resident counts, columns region, 2010, 2020. '+JSON.stringify(census.rows)});
+  }else if(item){
+    evidence.push({id:'ets-item',title:'ETS · Question '+item.id,url:item.url,body:'Practice Test 3 section '+item.section+' item '+item.number+', PDF page '+item.page+'. '+item.skill+'. Study Room guidance: '+item.guidance},
+      {id:'ets-answer',title:'ETS · Answer key',url:item.keyUrl,body:'Verified response: '+(item.type==='Numeric'?item.key:[...item.key].join(', '))+'. '+(item.type==='Numeric'?'Numeric entry.':item.type==='Completion'&&item.key.length>1?'Row positions in successive columns.':'Positions of choices counting from one.')},
+      {id:'ets-difficulty',title:'ETS · Item performance',url:item.statsUrl,body:item.pct+' percent correct among reference test takers. This percentage is neither a percentile nor an individual prediction.'});
+  }
+  if(evidence.length) notes.splice(0,notes.length,...evidence);
   const payloadInput={...input,references:notes.map(({id,title,body})=>({id,title,body}))};
   function attachCitations(output){
     const allowed=new Set(notes.map(note=>note.id));
     const answer=output.answer.replace(/\s*\[([a-z]+(?:-[a-z0-9]+)+)\]/g,(citation,id)=>allowed.has(id)?citation:'');
-    const cited=notes.filter(note=>output.answer.includes('['+note.id+']')).map(note=>({
-      title:note.title,url:'/notes/'+note.id
+    const cited=notes.filter(note=>note.url || output.answer.includes('['+note.id+']')).map(note=>({
+      title:note.title,url:note.url||'/notes/'+note.id
     }));
     return {answer,sources:cited};
   }
@@ -126,7 +156,7 @@ async function coach(input) {
     const response=await fetch(aiUrl.href,{
       method:'POST',redirect:'error',
       headers:{'Content-Type':'application/json',...(aiKey?{Authorization:'Bearer '+aiKey}:{})},
-      body:JSON.stringify({model:aiModel,messages,max_tokens:900,temperature:0.2}),
+      body:JSON.stringify({model:aiModel,messages,...(groq?{max_completion_tokens:2200,reasoning_effort:'low'}:{max_tokens:900}),temperature:0.2}),
       signal:AbortSignal.timeout(60000)
     });
     if(!response.ok) throw new Error('AI response '+response.status);
@@ -152,7 +182,7 @@ createServer(async (req,res)=>{
     res.end('Sign in to GRE Study Room.');
     return;
   }
-  if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:true,ai:aiEnabled,provider:aiEnabled?aiUrl.hostname:null,sync:store.kind});
+  if (req.method==='GET' && path==='/api/status') return json(res,200,{tutor:true,ai:aiEnabled,provider:aiEnabled?aiUrl.hostname:null,sync:store.kind,...(groq&&aiEnabled?{model:aiModel}:{})});
   if (req.method==='GET' && path==='/research'){
     const catalog=resources.map(item=>'<li><a href="'+escapeHtml(item.url)+'">'+escapeHtml(item.title)+'</a> · '+escapeHtml(item.owner)+'<br>'+escapeHtml(item.use)+' '+escapeHtml(item.policy)+'</li>').join('');
     const notes=corpus.map(note=>'<li><a href="/notes/'+note.id+'">'+escapeHtml(note.title)+'</a></li>').join('');
@@ -164,14 +194,34 @@ createServer(async (req,res)=>{
     return referencePage(res,note.title,'<p>'+escapeHtml(note.body)+'</p><p>'+escapeHtml(note.provenance)+'</p><p><a href="/research">Browse all study sources</a></p>');
   }
   const page = pages.get(path==='/'?'/index.html':path);
+  if (page?.type==='video/mp4' && ['GET','HEAD'].includes(req.method)){
+    const length=page.body.length;
+    const headers={'Content-Type':page.type,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600'};
+    const range=req.headers.range;
+    let start=0,end=length-1;
+    if(range){
+      const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+      if(match?.[1]){
+        start=Number(match[1]);
+        if(match[2])end=Math.min(end,Number(match[2]));
+      }else if(match?.[2])start=Math.max(0,length-Number(match[2]));
+      else start=length;
+      if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+length});return res.end();}
+      headers['Content-Range']='bytes '+start+'-'+end+'/'+length;
+    }
+    res.writeHead(range?206:200,{...headers,'Content-Length':end-start+1});
+    return res.end(req.method==='HEAD'?undefined:page.body.subarray(start,end+1));
+  }
   if (req.method==='GET' && page) {
-    res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+    res.writeHead(200,{'Content-Type':page.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
     res.end(page.body);
     return;
   }
   if (path?.startsWith('/api/progress/')){
-    // The 32-hex sync code is the only key, so it acts as the learner's secret; nothing else identifies them.
-    const id=path.slice('/api/progress/'.length);
+    if (store.kind==='unconfigured') return json(res,503,{error:'Connect Turso before saving.'});
+    // The authenticated personal workspace shares one record across devices.
+    const key=path.slice('/api/progress/'.length);
+    const id=key==='me' && (accessToken || privateWorkspace) ? '00000000000000000000000000000000' : key;
     if (!validSyncId(id)) return json(res,400,{error:'Invalid sync code.'});
     if (req.method==='GET'){
       try { const row=await store.get(id); return row?json(res,200,{updated:row.updated,data:JSON.parse(row.data)}):json(res,404,{error:'No progress saved for this code.'}); }
@@ -188,8 +238,11 @@ createServer(async (req,res)=>{
       const parsed=JSON.parse(body);
       if (!parsed || typeof parsed!=='object' || Array.isArray(parsed) || !Array.isArray(parsed.attempts)) throw new Error('shape');
     } catch { return json(res,400,{error:'Send your saved progress as JSON under 2 MB.'}); }
-    const updated=Date.now();
-    try { await store.put(id,body,updated); return json(res,200,{updated}); }
+    const expected=Number(req.headers['x-progress-version']??0);
+    if (!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER) return json(res,400,{error:'Invalid revision.'});
+    const updated=Math.max(Date.now(),expected+1);
+    try {
+      if (!await store.put(id,body,updated,expected)) return json(res,409,{error:'A different tab saved a newer copy.'}); return json(res,200,{updated}); }
     catch { return json(res,503,{error:'Progress storage is unavailable.'}); }
   }
   if (req.method!=='POST' || path!=='/api/tutor') return json(res,404,{error:'Page not found.'});

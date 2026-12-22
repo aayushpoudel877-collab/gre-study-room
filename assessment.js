@@ -255,16 +255,16 @@ const mockPlan=[
   {id:'qx',title:'Quantitative Reasoning · Unscored section',minutes:21,unscored:true}
 ];
 
-// ETS: the essay is always first; Verbal, Quant and an unscored section may follow in any order.
+// Standard mock is five sections. Extra experimental practice is opt-in.
 // Each measure's first section stays before its second because the second depends on it.
-function mockLayout(random=Math.random){
+function mockLayout(random=Math.random,extended=false){
   const left={v:['v1','v2'],q:['q1','q2']};
   const scored=[];
   while (left.v.length || left.q.length){
     const measure=!left.v.length?'q':!left.q.length?'v':random()<0.5?'v':'q';
     scored.push(left[measure].shift());
   }
-  scored.splice(Math.floor(random()*5),0,random()<0.5?'vx':'qx');
+  if (extended) scored.splice(Math.floor(random()*5),0,random()<0.5?'vx':'qx');
   return ['essay',...scored];
 }
 

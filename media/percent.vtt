@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.962
+A price rises by twenty percent and then falls by twenty percent.
+
+00:00:04.962 --> 00:00:09.700
+Before calculating, predict whether it returns to one hundred.
+
+00:00:09.700 --> 00:00:12.994
+Twenty percent of one hundred is twenty.
+
+00:00:12.994 --> 00:00:15.726
+Add twenty to the original price.
+
+00:00:15.726 --> 00:00:18.700
+Our new price is one hundred twenty.
+
+00:00:18.700 --> 00:00:22.410
+Now take twenty percent of one hundred twenty.
+
+00:00:22.410 --> 00:00:24.305
+That gives twenty four.
+
+00:00:24.305 --> 00:00:27.700
+We subtract a bigger amount than we added.
+
+00:00:27.700 --> 00:00:30.344
+The price finishes at ninety six.
+
+00:00:30.344 --> 00:00:36.800
+We lost four out of the original hundred, so the overall decrease is four percent.
+
+00:00:36.800 --> 00:00:40.445
+A shortcut is to multiply the growth factors.
+
+00:00:40.445 --> 00:00:45.280
+One point two times zero point eight is zero point nine six.
+
+00:00:45.280 --> 00:00:47.499
+Try a different rate below.

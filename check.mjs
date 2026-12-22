@@ -9,8 +9,8 @@ import { corpus, holdout, labeledQueries } from './research-data.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
-const assetNames=['curriculum.js','learning.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'games.js'];
+const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -238,10 +238,93 @@ assert.deepEqual(modelChecks,{
   topScore:{score:170,low:166,high:170},lowRouteCap:163,floor:130,routeMatters:true,
   essays:[0,1,6,2.5],calc:[14,20,-1.5,1,null,null,null]
 });
+assert.equal(vm.runInContext(`Array.from({length:100},(_,i)=>newAssessment('mock',questions,1,i%6)).every(m=>m.sections.length===5 && m.sections[0].id==='essay' && m.sections.reduce((n,s)=>n+s.minutes,0)===118 && !m.sections.some(s=>s.unscored))`,sandbox),true);
+assert.equal(vm.runInContext(`readingSets().flatMap(s=>s.items).length===classicReading.length+21 && closeReadings.every(s=>s.items.every(q=>topics[q.topic] && gradeQuestion(q,q.key)))`,sandbox),true);
+assert.equal(vm.runInContext(`(()=>{
+  const {items,sections,valid,correct,scale}=greEvidence;
+  return items.length===70 && new Set(items.map(q=>q.id)).size===70 &&
+    items.every(q=>correct(q,q.key)&&!correct(q,'')&&q.skill&&q.pct>0&&q.pct<=100&&q.url.startsWith('https://www.ets.org/')) &&
+    sections.map(s=>s.items.length).join()==='15,20,15,20' &&
+    correct(sections[2].items[7],'28/10') && !valid(sections[2].items[7],'0/0') &&
+    !correct(sections[2].items[13],'12345') && correct(sections[3].items[8],'14.40') &&
+    scale.length===36 && scale[25][0]===159 && scale[25][1]===155 &&
+    scale.every((s,i)=>!i||s.every((v,j)=>v>=scale[i-1][j])) &&
+    censusSet.items.every(q=>gradeQuestion(q,q.key));
+})()`,sandbox),true);
+assert.doesNotMatch(script,/scaledEstimate\(|essayEstimate\(/);
+assert.doesNotMatch(script,/localStorage\.setItem/);
+assert.equal(vm.runInContext(`(()=>{
+  const original={...learner};
+  try {
+    Object.assign(learner,{attempts:[],preferences:{focus:'Verbal'},goals:{},officialScores:[]});
+    if(focusSuggestion().key!=='reading')return 'verbal';
+    learner.preferences.focus='Mixed';
+    if(focusSuggestion().key!=='percent')return 'start';
+    learner.goals={quant:165,verbal:165};
+    learner.officialScores=[{quant:162,verbal:150}];
+    if(topics[focusSuggestion().key].area!=='Verbal')return 'gap';
+    const q=questions.find(q=>q.topic==='percent');
+    const result={id:q.id,topic:q.topic,correct:false,when:Date.now()};
+    learner.attempts.push(result);
+    if(focusSuggestion().key!==q.topic)return 'priority';
+    const set={results:[],current:q.id,count:2};
+    recordDaily(set,result);recordDaily(set,result);
+    if(set.results.length!==1||nextSessionItem(set).id===q.id)return 'duplicate';
+    for(const a of [result,{...result,correct:true,hinted:true},{...result,correct:true,confidence:'guess'}]){
+      if(unresolved([a]).length!==1||unresolved([a,{...result,correct:true}]).length)return 'retry';
+    }
+    return 'ok';
+  } finally {for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
+})()`,sandbox),'ok');
+assert.equal(vm.runInContext(`(()=>{
+  const original={...learner};
+  try{
+    Object.assign(learner,{foundations:{},lastPrimer:null,preferences:{}});
+    if(primers.length!==18||new Set(primers.map(p=>p.id)).size!==18)return 'count';
+    for(const p of primers){
+      if(!nepaliPrimer[p.id]||!courseById.has(p.id)||p.steps.length!==3||!p.idea||!p.recall||!p.model)return p.id;
+      if(nextPrimer(p.track)!==p)return 'order '+p.id;
+      learner.lastPrimer=p.id;
+      if(nextPrimer()!==p)return 'resume';
+      learner.foundations[p.id]={done:true};
+    }
+    return nextPrimer()?'finish':'ok';
+  }finally{for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
+})()`,sandbox),'ok');
+assert.equal(vm.runInContext(`(()=>{
+  const original={...learner};
+  try{
+    Object.assign(learner,{foundations:{},courseNotes:{},courseRead:[]});
+    if(Object.keys(conceptChecks).length!==primers.length)return 'check count';
+    for(const p of primers){
+      const [question,key,opts,reasons]=conceptChecks[p.id];
+      if(!question||!opts[key]||new Set(opts).size!==3||reasons.length!==3||reasons.some(t=>!t))return p.id;
+    }
+    const all=studyEntries(),first=all[0],other=all.find(e=>e.kind==='Course'&&e.id===first.id);
+    if(all.length!==59||all.some(e=>!e.question||!e.answer)||forReview(all).length)return 'empty';
+    const r=notebookRecord(first),at=new Date(2026,11,29,16).getTime();
+    r.note='test';r.pinned=true;
+    if(notebookRecord(other).note||notebookRecord(other).pinned)return 'collision';
+    reviewLesson(r,false,at);
+    if(forReview(studyEntries(),at).length!==1)return 'miss';
+    let now=at;
+    for(const days of [1,3,7,14,30,30]){
+      reviewLesson(r,true,now);
+      if(r.due!==afterDays(days,now)||forReview(studyEntries(),r.due-1).length||forReview(studyEntries(),r.due).length!==1)return 'spacing';
+      const expected=r.due;reviewLesson(r,true,now+1000);if(r.due!==expected)return 'early';
+      now=r.due;
+    }
+    reviewLesson(r,false,now);
+    if(r.stage!==0||r.due!==now)return 'reset';
+    learner.courseRead.push(other.id);
+    if(forReview(studyEntries(),now).length!==2)return 'legacy';
+    return 'ok';
+  }finally{for(const k of Object.keys(learner))delete learner[k];Object.assign(learner,original);}
+})()`,sandbox),'ok');
 const layoutChecks=JSON.parse(vm.runInContext(`
   let seed=7;
   const random=()=>(seed=(seed*48271)%2147483647)/2147483647;
-  const layouts=Array.from({length:400},()=>mockLayout(random));
+  const layouts=Array.from({length:400},()=>mockLayout(random,true));
   const shuffled=newAssessment('mock',questions,100,0,['essay','qx','q1','v1','q2','v2'],random);
   const unscored=shuffled.sections[1];
   for(const section of shuffled.sections){
@@ -407,7 +490,7 @@ const depth=JSON.parse(vm.runInContext(`(()=>{
   const before=learner.attempts;
   const unserved=Object.keys(topics).filter(topic=>{
     learner.attempts=inBank(topic).filter(q=>q.level<3).map((q,when)=>({id:q.id,topic,level:q.level,correct:true,hinted:false,confidence:'',when}));
-    return pick(topic).level!==3;
+    return pick(topic).level!==3 || nextSessionItem({results:[{id:'',topic,correct:false}]}).level!==3;
   });
   learner.attempts=before;
   return JSON.stringify({
@@ -431,7 +514,7 @@ async function checkServer(check,{env={},args=[]}={}) {
   await once(socket,'close');
   const child=spawn(process.execPath,[...args,'server.mjs'],{
     cwd:new URL('.',import.meta.url),
-    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',GRE_DB_PATH:':memory:',TURSO_DATABASE_URL:'',...env}
+    env:{...process.env,PORT:String(port),GRE_AI:'off',GRE_AI_ENDPOINT:'',GRE_AI_MODEL:'',GRE_AI_API_KEY:'',GRE_TUTOR_ACCESS_TOKEN:'',GRE_DB_PATH:':memory:',TURSO_DATABASE_URL:'',TURSO_AUTH_TOKEN:'',GROQ_API_KEY:'',CODESPACES:'',...env}
   });
   try {
     await Promise.race([
@@ -448,6 +531,21 @@ await checkServer(async base=>{
     ...assetNames.map(path=>fetch(base+'/'+path))
   ]);
   assert.equal(home.status,200);
+  assert.match(home.headers.get('content-security-policy'),/media-src 'self'/);
+  const videos=JSON.parse(vm.runInContext('JSON.stringify(visualLessons)',sandbox));
+  assert.equal(videos.length,5);
+  assert.equal(vm.runInContext("visualValue('area',3)[2]===81&&visualValue('percent',10)[2]===99&&visualValue('mean',6)[2]===75",sandbox),true);
+  for(const v of videos){
+    const url=base+'/media/'+v.id;
+    const partial=await fetch(url+'.mp4',{headers:{Range:'bytes=0-15'}});
+    assert.equal(partial.status,206);
+    assert.equal(Buffer.from(await partial.arrayBuffer()).subarray(4,8).toString(),'ftyp');
+    assert.equal((await fetch(url+'.mp4',{headers:{Range:'bytes=9000000-'}})).status,416);
+    const cc=await (await fetch(url+'.vtt')).text();
+    assert.match(cc,/^WEBVTT/);
+    for(const [,line] of v.chapters)assert.ok(cc.includes(line.split(/(?<=[.?]) /)[0]));
+  }
+  console.log('Visual lesson math, streaming, captions and chapter checks passed.');
   assert.equal(await home.text(),page);
   assert.deepEqual(await status.json(),{tutor:true,ai:false,provider:null,sync:'sqlite'});
   const code='0123456789abcdef0123456789abcdef';
@@ -457,6 +555,10 @@ await checkServer(async base=>{
   assert.equal((await fetch(progressUrl,{method:'PUT',body:'{"attempts":5}'})).status,400);
   assert.equal((await fetch(progressUrl,{method:'PUT',body:JSON.stringify({attempts:[{id:'p1'}],savedAt:7})})).status,200);
   assert.deepEqual((await (await fetch(progressUrl)).json()).data,{attempts:[{id:'p1'}],savedAt:7});
+  const version=(await (await fetch(progressUrl)).json()).updated;
+  const put=()=>fetch(progressUrl,{method:'PUT',headers:{'X-Progress-Version':String(version)},body:JSON.stringify({attempts:[]})});
+  assert.equal((await put()).status,200);
+  assert.equal((await put()).status,409);
   assert.equal(disabled.status,415);
   const offline=await (await fetch(base+'/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({mode:'coach',text:'How do I count conditioned outcomes?',topic:'Conditional probability given at least one'})})).json();
@@ -485,6 +587,12 @@ const providerStub=`
     assert.equal(options.redirect,'error');
     assert.equal(options.headers.Authorization,undefined);
     const exercise=JSON.parse(payload.messages[1].content);
+    if (exercise.evidenceId==='4.8'){
+      assert.equal(exercise.references.length,3);
+      assert.match(exercise.references[1].body,/14[/]5/);
+      assert.match(exercise.references[2].body,/63 percent/);
+      return Response.json({choices:[{message:{content:'Check your total.'}}]});
+    }
     if(exercise.mode==='vocabulary'){
       assert.equal(exercise.word,'adumbrate');
       assert.equal(exercise.language,'English');
@@ -518,7 +626,13 @@ await checkServer(async base=>{
   assert.deepEqual(await (await request('How do I count conditioned outcomes?',{topic:'Conditional probability given at least one',prompt:'Draw without replacement.'})).json(),{
     answer:'Restrict your pool before counting. [prob-condition]',sources:[{title:'Conditional probability and complements',url:'/notes/prob-condition'}]
   });
-  assert.deepEqual(await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json(),{answer:'Revision notes',sources:[]});
+  const essayReview=await (await request('One example supports my argument. '.repeat(10),{mode:'essay'})).json();
+  assert.equal(essayReview.answer,'Revision notes');
+  assert.match(essayReview.sources[0].url,/writing-responses/);
+  const evidence=await (await request('Check my method',{evidenceId:'4.8'})).json();
+  assert.equal(evidence.answer,'Check your total.');
+  assert.equal(evidence.sources.length,3);
+  assert.ok(evidence.sources.every(ref=>ref.url.startsWith('https://www.ets.org/')));
   assert.equal((await request('Find a lesson on ratios.',{mode:'research'})).status,400);
   assert.equal((await request('Tiny draft.',{mode:'essay'})).status,400);
   const vocabResponse=await request('What does this mean?',{mode:'vocabulary',word:'  Adumbrate ',language:'English + Nepali'});
