@@ -27,6 +27,8 @@ input,textarea,select{color:var(--ink);background:var(--control)}a{color:var(--l
 <script src="./practice-more.js"></script>
 <script src="./practice-extra.js"></script>
 <script src="./mock-six.js"></script>
+<script src="./practice-hard.js"></script>
+<script src="./mock-seven.js"></script>
 <script src="./strategy-notes.js"></script>
 <script src="./learner-model.js"></script>
 <script src="./vocabulary/target-1.js"></script>
@@ -86,7 +88,7 @@ const questions = [...[
   ['c3','completion',1,'Because evidence was still coming in, the team described its conclusion as ___.',['final','provisional','inevitable','unanimous'],[1],'A provisional conclusion can change when further evidence becomes available.'],
   ['e3','equivalence',1,'Select two answers. The instructions were ___, giving the essential steps in just three short lines.',['concise','confusing','repetitive','brief','vague','ornate'],[0,3],'Both “concise” and “brief” fit the clue that the instructions covered the essentials in few lines.'],
   ['r3','reading',1,'An indoor garden grew more basil in spring than in winter, although staff used the same planting schedule. Which claim does the passage support?',['The garden grew more basil in winter.','The planting schedule was unchanged.','The staff changed the fertilizer.','Temperature caused all of the difference.'],[1],'The passage explicitly gives the same planting schedule. It provides no evidence about fertilizer or the precise cause.']
-].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry,...classicReading,...morePractice,...extraPractice];
+].map(([id,topic,level,prompt,options,key,explanation])=>({id,topic,level,prompt,options,key,explanation})),...practiceQuant,...moreVerbal,...deeperQuant,...multis,...structureItems,...dataAndGeometry,...classicReading,...morePractice,...extraPractice,...hardPractice];
 // Theme is a device preference: saved choice first, otherwise the system setting.
 function applyTheme(theme){
   document.documentElement.dataset.theme=theme;
@@ -264,7 +266,7 @@ function pick(topic){
   const attempts=learner.attempts.filter(entry=>entry.topic===topic);
   const tried=new Map(attempts.map(entry=>[entry.id,entry.when]));
   const pool = questions.filter(q=>q.topic===topic);
-  const atLevel=pool.filter(q=>q.level===level);
+  const atLevel=pool.filter(q=>Math.min(q.level,2)===level); // hard questions follow the unseen challenge ones
   return atLevel.find(q=>!tried.has(q.id)) || atLevel.slice().sort((a,b)=>tried.get(a.id)-tried.get(b.id))[0] || pool[0];
 }
 function attempt(q,selected,hinted,started,mode,confidence=''){
@@ -637,6 +639,14 @@ function writing(){
   const scoring=element('details');
   scoring.append(element('summary','How Issue essays are scored'),...essayScoring.map(([score,text])=>element('p',score+': '+text)));
   card.append(scoring);
+  const samples=element('details');
+  samples.append(element('summary','Read sample essays scored 6, 4 and 2'),element('p','Written for this app to show each level. The scores follow the guide above and are not official ETS scores.','muted'));
+  for (const {score,promptId,text,notes} of sampleEssays){
+    const sample=element('details');
+    sample.append(element('summary','Sample essay, score '+score),element('blockquote',issuePrompts.find(item=>item.id===promptId).text),element('p',text,'answer'),element('h2','Why it scores '+score),...notes.map(note=>element('p',note)));
+    samples.append(sample);
+  }
+  card.append(samples);
   const revision=element('input');
   revision.type='text';
   revision.maxLength=200;

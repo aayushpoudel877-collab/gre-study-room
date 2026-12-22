@@ -37,7 +37,17 @@ const issuePrompts=[
   ['specialize','Universities should require students to study subjects far outside their chosen major.'],
   ['privacy','Governments should be allowed to limit personal privacy when doing so protects public safety.'],
   ['art','Art that is popular in its own time is rarely the art that lasts.'],
-  ['rules','Clear rules are more important than individual judgment for making fair decisions in organizations.']
+  ['rules','Clear rules are more important than individual judgment for making fair decisions in organizations.'],
+  ['travel','People learn more about a place by living in it for a long time than by reading about it.'],
+  ['news','Citizens have a duty to follow the news, even when they find it discouraging.'],
+  ['tests','A single examination cannot fairly measure what a student has learned in a course.'],
+  ['heroes','A society’s choice of heroes reveals more about that society than its laws do.'],
+  ['risk','Governments should fund scientific research even when its practical value is uncertain.'],
+  ['cooperation','Progress in any field depends more on cooperation than on individual talent.'],
+  ['cityculture','A nation’s cultural traditions are best preserved in its small towns, not in its large cities.'],
+  ['mistakes','People should be judged by how they respond to their mistakes and not by the mistakes themselves.'],
+  ['languages','Governments should spend public money to preserve languages that few people speak.'],
+  ['success','The best way to prepare young people for work is to teach them to learn and not to train them for a particular job.']
 ].map(([id,text])=>({id,text:text+' Discuss the extent to which you agree or disagree. Support your position with reasons and examples, and consider circumstances in which the claim may be more or less true.'}));
 
 const essayScoring=[
@@ -46,4 +56,34 @@ const essayScoring=[
   ['4','States a clear position; develops it with relevant reasons and examples, though some are thin; is adequately organized; communicates clearly, with some errors.'],
   ['3','Takes a position, but the development is limited, vague or not fully relevant; organization is weak in places; errors sometimes obscure meaning.'],
   ['2–1','The position is unclear or missing, support is minimal or irrelevant, and organization or language errors make the essay hard to follow.']
+];
+
+// Three original essays on the same practice prompt ('technology'), written to show the levels above.
+const sampleEssays=[
+  {score:'6',promptId:'technology',text:`When my grandmother was a girl, washing the family’s clothes took a full day each week. A machine now does the job in an hour. If the claim that time-saving technology does not necessarily improve lives meant that she was no better off, it would be absurd. But the claim says something narrower: that saving time and living better are different things, and that the first does not guarantee the second. In that form it is right, because what a saved hour is worth depends on who gets to keep it and what it replaces.
+
+Consider first who keeps the hour. E-mail delivers in seconds a message that once took days, and an office worker who answered ten letters a day might have expected to finish early. Instead, the same worker now answers eighty messages, some of them at night. The time was saved, but it went to the employer, or to rivals who answered faster, and the worker’s day grew longer. Where people compete, a tool that everyone adopts tends to raise what is expected of everyone.
+
+The second question is what the tool replaces. The washing machine replaced labor that few people miss. Other tools replace activities that had value in themselves. A family that orders dinner through an app saves the hour it would have spent cooking, and on a hard day that is a gift. If it happens every night, the family has also given up the hour in which its members were in one room with a shared task. The clock records a gain in both cases, and only one of them is clearly an improvement.
+
+One might object that people are free to choose: nobody is forced to answer messages at night, and those who miss cooking can cook. There is something to this, and it explains why the claim says “not necessarily” and not “never.” For people with control over their time, a tool that frees an hour usually helps, because they can spend the hour on what they value. Yet that control is unevenly spread. A nurse whose hospital installs faster charting software does not choose whether the minutes saved go to patients, to rest, or to a larger caseload. For her, the software’s effect on her life is decided by whoever sets the schedule.
+
+Technology that saves time, then, offers a possibility and not a result. My grandmother’s washing machine improved her life because the day it freed was hers, and she used it to finish school. Before we call the next device progress, we should ask whether the people who use it will be able to say the same.`,
+    notes:['Position: the first paragraph narrows the claim, agrees with it and gives the reason in one sentence. Everything after it develops that reason.','Development: each body paragraph takes one question (who keeps the hour, what it replaces) and works through a specific case.','Complexity: the objection is stated fairly, partly accepted, and used to sharpen the position. The instructions ask when the claim is more or less true, and this paragraph answers.','Language: precise and varied, with short sentences where a point needs weight. The ending returns to the opening example with something new to say.']},
+  {score:'4',promptId:'technology',text:`Technology has changed our lives in many ways, and one of the biggest is that it saves us time. However, I mostly agree that saving time does not always make people’s lives better. Technology can give us more time, but people often use this time badly or become busier than before.
+
+First, technology can make people work more. For example, smartphones let people check their work e-mail anywhere. This saves time because they do not have to go to the office to read it. But it also means they are always working, even at home or on vacation. My uncle works for a bank and he answers messages during dinner almost every day. He saves time, but his life is not really better because he is stressed and his family is annoyed.
+
+Second, people often waste the time they save. Many people use online shopping so they do not have to go to stores. Then they spend the extra time on social media or watching videos. These activities are fun but they do not make life better in the long run. Studies show that too much social media can make people unhappy.
+
+On the other hand, some technology does improve lives. Medical machines can find diseases quickly, and this can save someone’s life. Washing machines also helped many families. So it is not true that technology never makes life better.
+
+In conclusion, technology that saves time does not necessarily improve people’s lives, because they may work more or waste the time. It depends on how people use it. People should think carefully about how they spend the time that technology gives them.`,
+    notes:['What earns a 4: a clear position, two relevant reasons, a concrete example about the uncle, and organization that is easy to follow.','What holds it back: the reasons stop early. “Studies show” names no study, and the essay never explains why time spent on videos fails to improve a life.','The “on the other hand” paragraph lists exceptions but does not say what makes them different. Explaining that difference is the quickest way to a 5.','Language is clear with few errors, though most sentences follow the same pattern and the conclusion repeats the introduction.']},
+  {score:'2',promptId:'technology',text:`I am disagree with this statement because technology is very good for people. In the old days people did not have technology and there life was very hard. Now we have phones, computers and cars and everything is fast. For example I can call my friend in another country and it is free.
+
+Also technology help students. We can find any information in internet and we dont need go to library. This is save a lot of time. Some people say technology is bad but they also use it every day so they are wrong.
+
+So technology make life better and in future it will be more better for everyone.`,
+    notes:['Position: it is stated, but the essay argues that technology is good, which is not the question. The prompt asks whether saving time improves lives.','Development: phones, computers and cars are listed without any explanation of how the time they save changes a life.','The other side is dismissed in one sentence, with a reason that does not follow: people can use something every day and still be harmed by it.','Frequent errors (“I am disagree”, “technology help”, “more better”) distract the reader. Fixing the focus would raise the score more than fixing the grammar.']}
 ];
