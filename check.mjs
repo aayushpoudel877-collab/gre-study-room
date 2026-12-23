@@ -11,7 +11,7 @@ import { bookSolutions } from './book-check.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','book-quant.js','book-verbal.js','long-reading.js','book.js','personal.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','book-quant.js','book-verbal.js','long-reading.js','book.js','library.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -532,6 +532,15 @@ console.log('Every topic reaches hard questions, and Mock 7 shares none with pra
   const progress=JSON.parse(vm.runInContext(`(()=>{const c=bookChapters[0],before=[chapterDone(c),currentWeek()];learner.book={[c.id]:Object.fromEntries(Array.from({length:10},(_,i)=>[i,true]))};const after=chapterDone(c);learner.plan=Object.fromEntries(studyPlan()[0].tasks.map((_,i)=>['0-'+i,true]));const week=currentWeek();delete learner.book;const undone=currentWeek();delete learner.plan;return JSON.stringify({before,after,week,undone});})()`,sandbox));
   assert.deepEqual(progress,{before:[false,0],after:true,week:1,undone:0});
   console.log('Course book: '+book.length+' chapters, '+solved+' numbered answers confirmed by a second calculation, plan and long readings passed.');
+}
+// My library: safe file types only, spaced return of missed questions, and own tasks count in the plan.
+{
+  const run=code=>JSON.parse(vm.runInContext('JSON.stringify((()=>{'+code+'})())',sandbox));
+  assert.deepEqual(run("return ['a.PDF','b.jpeg','c.txt','d.html','e.svg','f','g.constructor'].map(libraryType)"),['application/pdf','image/jpeg','text/plain',null,null,null,null]);
+  assert.deepEqual(run("const day=86400000,m={step:0};gradeMiss(m,false,0);const out=[m.due/day,missDue(m,0),missDue(m,day)];for(let i=0;i<3;i++){gradeMiss(m,true,0);out.push(m.due/day);}gradeMiss(m,false,0);out.push(m.due/day);for(let i=0;i<4;i++)gradeMiss(m,true,0);out.push(missDue(m,1e15));return out"),[1,false,true,3,7,21,1,false]);
+  assert.deepEqual(run("const c=studyPlan()[0].chapter;learner.book={[c.id]:Object.fromEntries(c.exercises.map((_,i)=>[i,true]))};learner.plan=Object.fromEntries(studyPlan()[0].tasks.map((_,i)=>['0-'+i,true]));learner.ownTasks=[{week:0,book:'x',title:'t',done:false}];const a=currentWeek();learner.ownTasks[0].done=true;const b=currentWeek();delete learner.book;delete learner.plan;delete learner.ownTasks;return [a,b]"),[0,1]);
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(await readFile(new URL('./library.js',import.meta.url),'utf8')),'library files must never be sent');
+  console.log('My library file types, review spacing and plan tasks passed.');
 }
 // Traps: solve each generated question by a second method, mostly by counting or simulating.
 {
