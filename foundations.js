@@ -267,7 +267,7 @@ function foundationIndex(){
       }
       list.append(part);
     });
-    if(!list.childElementCount)list.append(element('p','No match here. Try a shorter term or search the full course.'));
+    if(!list.childElementCount)list.append(element('p','No match here. Try a shorter term or search the short lessons.'));
   }
   search.oninput=show;show();
   main.append(top,label,list,button('Explore all '+courseIndex.length+' course lessons',()=>{learningView='lessons';go('Learn')}));
