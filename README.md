@@ -8,6 +8,14 @@ The course includes 41 lessons, 60 vocabulary cards, 21 quick references and 25 
 
 The seven mock exams use a separate bank of 588 scored questions. The independent mocks show raw counts. The tutor falls back to built-in notes when the configured service is unavailable.
 
+## Course book and 16-week plan
+
+Open **Learn → Course book** for 16 chapters (12 Quant, 3 Verbal, 1 Writing). Each has full explanations, four worked examples and graded exercises, 182 in total. Getting 80% of a chapter's exercises right passes it. `book-check.mjs` solves all 144 Quant exercises a second time.
+
+**Learn → 16-week plan** sets weekly tasks across the book, practice, vocabulary, reading, essays, mocks and the free official ETS material. Chapter tasks tick themselves. The rest are ticked by hand.
+
+The book text is original. `long-reading.js` adds six longer passages from public-domain Project Gutenberg editions, with original questions.
+
 ## Traps
 
 Open **Traps** to find the mistakes behind your wrong Quant answers. Each wrong choice comes from one of 17 named mistakes, such as taking a percent of the wrong amount or averaging without weights. After you answer, the page shows how each choice was reached, with a Nepali explanation of the mistake. **Practice** repeats that mistake with new numbers. Two correct answers in a row beat a trap, and it comes back after 3, 7 and 21 days.

@@ -249,13 +249,13 @@ function personalToday(){
   grid.append(retryBook(),activityWeek());
   main.append(grid);
   }
-  main.querySelector('.hero').after(trapCard());
+  main.querySelector('.hero').after(planCard(),trapCard());
   if(!recallDue)main.append(notebookSummary());
   const extra=element('section','','study-links'), links=element('div','','actions'),d=learner.diagnostic;
   const next=visualNext();
   extra.append(element('h2','More ways to study'));
   links.append(button((next.id===learner.visual?.last?'Resume video · ':'▶ ')+next.title,()=>visualOpen(next)),button('All videos',()=>go('Videos')),button('ETS Practice Test 3',()=>go('ETS')),button('Timed tests',()=>go('Tests')),button('Writing',()=>go('Writing')),button('View progress',()=>go('Progress')));
   if(!d||d.answers.length<d.ids.length)links.append(button(d?'Resume diagnostic':'Start skill diagnostic',startDiagnostic));
-  links.append(button('Full course',()=>{learningView='lessons';go('Learn')}),button('Practice by skill',()=>go('Practice')));
+  links.append(button('Course book',()=>learnTab('book')),button('Practice by skill',()=>go('Practice')));
   extra.append(links);main.append(extra);
 }

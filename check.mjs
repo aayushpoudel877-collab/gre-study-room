@@ -6,11 +6,12 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { createRetriever, evaluateRetrieval, trainTopicModel } from './retrieval.mjs';
 import { corpus, holdout, labeledQueries } from './research-data.mjs';
+import { bookSolutions } from './book-check.mjs';
 
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','personal.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','book-quant.js','book-verbal.js','long-reading.js','book.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -239,7 +240,7 @@ assert.deepEqual(modelChecks,{
   essays:[0,1,6,2.5],calc:[14,20,-1.5,1,null,null,null]
 });
 assert.equal(vm.runInContext(`Array.from({length:100},(_,i)=>newAssessment('mock',questions,1,i%6)).every(m=>m.sections.length===5 && m.sections[0].id==='essay' && m.sections.reduce((n,s)=>n+s.minutes,0)===118 && !m.sections.some(s=>s.unscored))`,sandbox),true);
-assert.equal(vm.runInContext(`readingSets().flatMap(s=>s.items).length===classicReading.length+21 && closeReadings.every(s=>s.items.every(q=>topics[q.topic] && gradeQuestion(q,q.key)))`,sandbox),true);
+assert.equal(vm.runInContext(`readingSets().flatMap(s=>s.items).length===classicReading.length+21+longReadings.length*4 && closeReadings.every(s=>s.items.every(q=>topics[q.topic] && gradeQuestion(q,q.key)))`,sandbox),true);
 assert.equal(vm.runInContext(`(()=>{
   const {items,sections,valid,correct,scale}=greEvidence;
   return items.length===70 && new Set(items.map(q=>q.id)).size===70 &&
@@ -504,6 +505,34 @@ const depth=JSON.parse(vm.runInContext(`(()=>{
 })()`,sandbox));
 assert.deepEqual(depth,{thin:[],unserved:[],shared:[],repeatedIds:0,samples:['6true','4true','2true']});
 console.log('Every topic reaches hard questions, and Mock 7 shares none with practice or other mocks.');
+// Course book: every numbered answer matches a second calculation, and every choice question is well formed.
+{
+  const book=vm.runInContext('bookChapters',sandbox),grade=vm.runInContext('gradeQuestion',sandbox),keys=[];
+  let solved=0;
+  for(const c of book){
+    assert.ok(c.sections.length>=4&&c.examples.length===4&&c.exercises.length>=8,c.id);
+    assert.match(c.nepali,/[\u0900-\u097f]/);
+    assert.ok(!c.topic||vm.runInContext('topics',sandbox)[c.topic],c.id+' topic');
+    c.exercises.forEach(([prompt,answer,solution,options],i)=>{
+      assert.ok(prompt&&solution,c.id+' '+i);
+      if(options){assert.ok(options.length>=4&&new Set(options).size===options.length&&options[answer],c.id+' '+i);if(options.length===5)keys.push(answer);}
+      else assert.ok(grade({type:'numeric',answer},String(answer)),c.id+' '+i);
+      if(!bookSolutions[c.id])return;
+      const value=typeof answer==='string'?answer.split('/').reduce((a,b)=>a/b):answer;
+      assert.ok(Math.abs(value-bookSolutions[c.id][i])<1e-6,c.id+' exercise '+(i+1)+': '+prompt);
+      solved++;
+    });
+  }
+  for(let key=0;key<5;key++)assert.ok(keys.filter(k=>k===key).length>=keys.length/10,'answer positions are uneven');
+  const plan=vm.runInContext('studyPlan()',sandbox),long=vm.runInContext('longReadings',sandbox);
+  assert.equal(new Set(plan.map(w=>w.chapter.id)).size,book.length);
+  assert.ok(plan.every(w=>w.tasks.length>=6&&w.tasks.every(([title,action])=>title&&(typeof action==='function'||action.startsWith('https://www.ets.org/')))));
+  assert.equal(long.length,6);
+  for(const q of long.flatMap(set=>[...set.items]))assert.ok(q.passage.split(' ').length>200&&new Set(q.options).size===5&&q.options[q.key[0]]&&q.source.url,q.id);
+  const progress=JSON.parse(vm.runInContext(`(()=>{const c=bookChapters[0],before=[chapterDone(c),currentWeek()];learner.book={[c.id]:Object.fromEntries(Array.from({length:10},(_,i)=>[i,true]))};const after=chapterDone(c);learner.plan=Object.fromEntries(studyPlan()[0].tasks.map((_,i)=>['0-'+i,true]));const week=currentWeek();delete learner.book;const undone=currentWeek();delete learner.plan;return JSON.stringify({before,after,week,undone});})()`,sandbox));
+  assert.deepEqual(progress,{before:[false,0],after:true,week:1,undone:0});
+  console.log('Course book: '+book.length+' chapters, '+solved+' numbered answers confirmed by a second calculation, plan and long readings passed.');
+}
 // Traps: solve each generated question by a second method, mostly by counting or simulating.
 {
   const near=(a,b)=>Math.abs(a-b)<1e-6;

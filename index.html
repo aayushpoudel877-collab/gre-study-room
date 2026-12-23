@@ -377,6 +377,15 @@ button[aria-pressed=true]:not(.primary){color:var(--accent);background:var(--hig
 .recall-question{font-size:1.15rem;line-height:1.65;white-space:pre-line}
 .recall-room .lesson-example>.actions{margin-bottom:1rem}
 @media(max-width:600px){.notebook-entry .actions,.notebook-summary .actions{width:100%}.library-controls button{font-size:.875rem;padding:.55rem .8rem}}
+.book-page{max-width:820px}.book-page>p,.book-page li{max-width:70ch}.book-page>h2{margin-top:2.4rem}.book-goal{font-size:1.12rem}
+.book-list,.plan-week ul,.exercise-list{padding:0;margin:1rem 0}.book-list{list-style:none}
+.book-list li,.plan-week li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line)}
+.book-list b,.book-list span,.book-list small{display:block}.book-list b{font-size:1.1rem}.book-list small{color:var(--muted);margin-top:.2rem;font-size:.92rem}.book-list button,.plan-week li>:last-child{flex:none}
+.plan-week{border-bottom:1px solid var(--line)}.plan-week summary{cursor:pointer;padding:1rem 0;min-height:44px}.plan-week summary small{display:block;color:var(--muted);font-size:.92rem}
+.plan-week ul{list-style:none;margin:0 0 1rem 1.1rem}.plan-week label{display:flex;gap:.75rem;align-items:baseline;min-height:44px;padding:.5rem 0}.plan-week input{flex:none;width:1.1rem;height:1.1rem}
+.exercise-list{list-style-position:inside}.exercise-list>li{padding:1.4rem 0 1.4rem 1.2rem;border-top:1px solid var(--line);border-left:4px solid transparent}.exercise-list>li.right{border-left-color:#29a366}
+.exercise-prompt{white-space:pre-line;font-size:1.08rem;margin-top:.3rem}.exercise-result p{margin-bottom:0}.exercise-result{margin-top:.8rem}.exercise-result:empty{display:none}
+blockquote{white-space:pre-line}
 .trap-intro{padding:clamp(1rem,4vw,2.5rem) 0 1rem}.trap-intro h1{max-width:18ch;margin:0}.trap-intro p{max-width:62ch;font-size:1.08rem}
 .trap-list{list-style:none;padding:0;margin:0}
 .trap-list li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 0 .85rem 1rem;border-bottom:1px solid var(--line);border-left:4px solid transparent}
@@ -434,6 +443,10 @@ button[aria-pressed=true]:not(.primary){color:var(--accent);background:var(--hig
 <script src="./reading-lab.js"></script>
 <script src="./games.js"></script>
 <script src="./traps.js"></script>
+<script src="./book-quant.js"></script>
+<script src="./book-verbal.js"></script>
+<script src="./long-reading.js"></script>
+<script src="./book.js"></script>
 <script src="./personal.js"></script>
 <script src="./visual.js"></script>
 <script>
@@ -1501,9 +1514,9 @@ let courseTrack='all';
 let courseQuery='';
 
 function learning(){
-  main.append(element('h1','Learn'),element('p','Learn at your pace. Start with a guided lesson or explore the full course.'));
+  main.append(element('h1','Learn'),element('p','Learn at your pace. Follow the 16-week plan, open the course book, or start with a beginner lesson.'));
   const toolbar=element('div','','library-controls');
-  for(const [id,label] of [['foundations','Beginner lessons'],['notebook','My notebook'],['lessons','Full course'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
+  for(const [id,label] of [['plan','16-week plan'],['book','Course book'],['foundations','Beginner lessons'],['notebook','My notebook'],['lessons','Short lessons'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
     const control=button(label,()=>{learningView=id;go('Learn')},id===learningView);
     control.setAttribute('aria-pressed',String(id===learningView));
     toolbar.append(control);
@@ -1511,6 +1524,8 @@ function learning(){
   main.append(toolbar);
   toolbar.append(button('Video lessons',()=>go('Videos')));
   if(learningView==='notebook') return notebookView();
+  if(learningView==='plan') return planView();
+  if(learningView==='book') return bookView();
   if(learningView==='foundations') return foundationIndex();
   if(learningView==='reference') return referenceView();
   if(learningView==='vocabulary') return vocabularyView();

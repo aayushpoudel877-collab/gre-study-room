@@ -81,7 +81,7 @@ function readingSets(){
     title:source.title,field:source.author,method:'Locate the main verb. Separate the writer’s view from any view being quoted.',
     items:classicReading.filter(q=>q.source===source)
   })).filter(set=>set.items.length);
-  return [censusSet,...closeReadings,...published];
+  return [censusSet,...closeReadings,...longReadings,...published];
 }
 function readingLab(){
   const sets=readingSets();
