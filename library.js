@@ -25,7 +25,7 @@ function libraryFiles(mode,run){
 async function storeFile(id,file){
   // Asking the browser to keep the files lowers the chance that it clears them when space runs low.
   navigator.storage?.persist?.().catch(()=>{});
-  await libraryFiles('readwrite',s=>s.put(new Blob([file],{type:libraryType(file.name)}),id));
+  await libraryFiles('readwrite',s=>{s.delete(id+':study');return s.put(new Blob([file],{type:libraryType(file.name)}),id);});
 }
 function field(text,input,required){const label=element('label',text);input.required=!!required;label.append(input);return label;}
 function textInput(max,area){const input=element(area?'textarea':'input');input.maxLength=max;if(area)input.rows=area;return input;}
@@ -39,7 +39,7 @@ function libraryView(){
   for(const b of learner.library||[]){
     const row=element('li'),text=element('div'),open=button('Open',()=>openLibraryBook(b.id));
     open.setAttribute('aria-label','Open '+b.title);
-    text.append(element('b',b.title),element('span','Credit: '+b.credit),element('small',b.misses.length+(b.misses.length===1?' missed question logged':' missed questions logged')));
+    text.append(element('b',b.title),element('span','Credit: '+b.credit),element('small',b.misses.length+(b.misses.length===1?' missed question logged':' missed questions logged')+(bookCardsDue(b)?', '+bookCardsDue(b)+' cards due':'')));
     row.append(text,open);list.append(row);
   }
   if(list.childElementCount)main.append(list);
@@ -90,7 +90,7 @@ async function showLibraryFile(b,box){
     file.addEventListener('change',async()=>{
       problem.textContent=fileProblem(file.files[0]);if(problem.textContent)return;
       try{await storeFile(b.id,file.files[0]);}catch{problem.textContent=storeFailed;return;}
-      showLibraryFile(b,box);
+      openLibraryBook(b.id);
     });
     box.replaceChildren(element('p','This browser no longer has the file. Your notes are safe. Choose the file again to keep reading.'),field('File',file),problem);
     return;
@@ -112,7 +112,7 @@ function openLibraryBook(id){
   if(!b)return learnTab('library');
   go('Learn',()=>{
     const page=element('article','','library-page'),box=element('div'),notes=textInput(20000,8),missed=element('section'),plan=element('form','','library-form');
-    page.append(button('My library',()=>learnTab('library')),element('h1',b.title),box);
+    page.append(button('My library',()=>learnTab('library')),element('h1',b.title),box,studyArea(b));
     notes.value=b.notes;notes.addEventListener('change',()=>{b.notes=notes.value;save();});
     page.append(element('h2','Notes'),field('Your notes on this book',notes));
     const draw=()=>{
@@ -140,7 +140,7 @@ function openLibraryBook(id){
     });
     page.append(missed,element('h2','Add to the 16-week plan'),plan,button('Remove this book',async()=>{
       if(!confirm('Remove “'+b.title+'” with its notes, missed questions and plan tasks? Your original file is not affected.'))return;
-      try{await libraryFiles('readwrite',s=>s.delete(b.id));}catch{return alert('The file could not be removed. Try again.');}
+      try{await libraryFiles('readwrite',s=>{s.delete(b.id+':study');return s.delete(b.id);});}catch{return alert('The file could not be removed. Try again.');}
       learner.library=learner.library.filter(x=>x!==b);learner.ownTasks=(learner.ownTasks||[]).filter(t=>t.book!==b.id);
       save();learnTab('library');
     }));

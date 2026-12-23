@@ -20,6 +20,8 @@ The book text is original. `long-reading.js` adds six longer passages from publi
 
 **Learn → My library** opens your own PDF, image and text files inside the study room with a credit watermark, notes, a missed-question log that returns after 1, 3, 7 and 21 days, and tasks for the 16-week plan. Files stay in the browser's IndexedDB and are never uploaded. Titles, notes and logged questions are saved with the rest of your progress. Do not commit books to this repository.
 
+**Make study cards** on a book's page builds insights, summary cards, flashcards, word cards and an easy-reading view from a PDF or text file. Everything is quoted from the book or the vocabulary deck, without AI. Scanned PDFs need text recognition first. PDF text is read by [pdf.js](https://mozilla.github.io/pdf.js/) 6.5.438 (Apache 2.0) in `vendor/pdfjs`.
+
 ## Traps
 
 Open **Traps** to find the mistakes behind your wrong Quant answers. Each wrong choice comes from one of 17 named mistakes, such as taking a percent of the wrong amount or averaging without weights. After you answer, the page shows how each choice was reached, with a Nepali explanation of the mistake. **Practice** repeats that mistake with new numbers. Two correct answers in a row beat a trap, and it comes back after 3, 7 and 21 days.
