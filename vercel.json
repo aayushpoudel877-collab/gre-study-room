@@ -2,7 +2,7 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
-    "api/index.mjs": {"includeFiles": "{index.html,*.js,vocabulary/*.js,media/*}"}
+    "api/index.mjs": {"includeFiles": "{index.html,*.js,vocabulary/*.js,media/*,vendor/pdfjs/*}"}
   },
   "rewrites": [{"source": "/(.*)", "destination": "/api"}]
 }

@@ -11,7 +11,7 @@ import { bookSolutions } from './book-check.mjs';
 const page = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
 const assetNames=['curriculum.js','learning.js','foundations.js','notebook.js','advanced.js','assessment.js','mock-forms.js','real-mock.js','classic-reading.js','practice-more.js','practice-extra.js','mock-six.js','practice-hard.js','mock-seven.js','strategy-notes.js','learner-model.js',
-  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','book-quant.js','book-verbal.js','long-reading.js','book.js','library.js','personal.js'];
+  ...['target-1','target-2','target-3','target-4','review'].map(name=>'vocabulary/'+name+'.js'),'benchmarks.js','workbook.js','reading-lab.js','games.js','visual.js','traps.js','book-quant.js','book-verbal.js','long-reading.js','book.js','library.js','study-cards.js','personal.js'];
 const assets=await Promise.all(assetNames.map(path=>readFile(new URL('./'+path,import.meta.url),'utf8')));
 new vm.Script(script);
 const sandbox = {
@@ -539,8 +539,33 @@ console.log('Every topic reaches hard questions, and Mock 7 shares none with pra
   assert.deepEqual(run("return ['a.PDF','b.jpeg','c.txt','d.html','e.svg','f','g.constructor'].map(libraryType)"),['application/pdf','image/jpeg','text/plain',null,null,null,null]);
   assert.deepEqual(run("const day=86400000,m={step:0};gradeMiss(m,false,0);const out=[m.due/day,missDue(m,0),missDue(m,day)];for(let i=0;i<3;i++){gradeMiss(m,true,0);out.push(m.due/day);}gradeMiss(m,false,0);out.push(m.due/day);for(let i=0;i<4;i++)gradeMiss(m,true,0);out.push(missDue(m,1e15));return out"),[1,false,true,3,7,21,1,false]);
   assert.deepEqual(run("const c=studyPlan()[0].chapter;learner.book={[c.id]:Object.fromEntries(c.exercises.map((_,i)=>[i,true]))};learner.plan=Object.fromEntries(studyPlan()[0].tasks.map((_,i)=>['0-'+i,true]));learner.ownTasks=[{week:0,book:'x',title:'t',done:false}];const a=currentWeek();learner.ownTasks[0].done=true;const b=currentWeek();delete learner.book;delete learner.plan;delete learner.ownTasks;return [a,b]"),[0,1]);
-  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(await readFile(new URL('./library.js',import.meta.url),'utf8')),'library files must never be sent');
+  for(const file of ['library.js','study-cards.js'])assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(await readFile(new URL('./'+file,import.meta.url),'utf8')),'library files must never be sent');
   console.log('My library file types, review spacing and plan tasks passed.');
+}
+// Study cards: a small made-up book with running headers, page numbers, a split word and a word list.
+{
+  const L=(text,h=10,gap=12)=>({text,h,gap}),prose=['A glacier is a river of ice that moves slowly downhill under its own weight.','The glacier carries rocks, and the rocks scrape the valley floor.','Dr. Rao measured the glacier for ten years.','Therefore the valley left by a glacier is wide, and the floor is smooth.','A tycoon paid for the survey of the glacier and the valley.'];
+  const book=[
+    [L('The Ice Book',8),L('Chapter 1 Moving ice',18,30),...prose.map(t=>L(t)),L('Some observers were scep-'),L('tical of the result at first.'),L('1',8,40)],
+    [L('The Ice Book',8),L('Meltwater',18,30),L('Meltwater is the water released when ice melts in warm weather.'),L('Meltwater collects under the ice, and meltwater helps the ice slide.'),L('2',8,40)],
+    [L('The Ice Book',8),L('Word list',18,30),L('1. Moraine (n): rocks left by ice'),L('Crevasse - a deep crack'),L('in the ice',10,12),L('Firn: old packed snow'),L('Serac = a tower of ice'),L('3',8,40)]];
+  const s=JSON.parse(vm.runInContext('JSON.stringify(makeStudy('+JSON.stringify(book)+'))',sandbox)),all=JSON.stringify(s.sections);
+  assert.ok(!all.includes('The Ice Book')&&all.includes('sceptical of the result'));
+  assert.deepEqual(s.sections.map(x=>x.title),['Chapter 1 Moving ice','Meltwater'].slice(0,s.sections.length));
+  const text=book.flat().map(l=>l.text).join(' ');
+  assert.ok(s.sections.every(x=>x.key.every(k=>text.includes(k.text))),'summaries must quote the book');
+  assert.deepEqual(s.vocab.filter(w=>w.own).map(w=>[w.term,w.meaning]),[['Moraine','rocks left by ice'],['Crevasse','a deep crack in the ice'],['Firn','old packed snow'],['Serac','a tower of ice']]);
+  assert.equal(s.vocab.find(w=>w.term==='tycoon').sentence,prose[4]);
+  assert.ok(s.cards.some(c=>c.front.includes('“glacier”')&&c.back===prose[0]));
+  const blanks=s.cards.filter(c=>c.front.startsWith('Fill in'));
+  assert.ok(blanks.length&&blanks.every(c=>c.front.includes('_____')&&!c.front.toLowerCase().split(/\W+/).includes(c.back.split('.')[0])));
+  const messy=[[L('5.1 Overview of the Code..................38'),L('a = max (0, b)',18),L('model=Forest(n=1)'),L('cv=folds'),L('out=rows.copy()'),L('x=y'),L('5.1 Overview',10,30),L('The page holds real text about the market and the price of rice.')]];
+  const m=JSON.parse(vm.runInContext('JSON.stringify(makeStudy('+JSON.stringify(messy)+'))',sandbox));
+  assert.deepEqual([m.vocab.filter(w=>w.own).length,m.sections.some(x=>x.title.includes('max')),JSON.stringify(m).includes('....')],[0,false,false]);
+  const plain=JSON.parse(vm.runInContext("JSON.stringify([studySentences('Dr. Rao came. He left at 5 p.m. It rained. यो राम्रो छ। त्यो पनि।'),textPages('# One\\nab\\n\\ncd').flat(),makeStudy([[]]).cards])",sandbox));
+  assert.equal(plain[0][0],'Dr. Rao came.');assert.equal(plain[0].at(-1),'त्यो पनि।');
+  assert.deepEqual(plain[1].map(l=>[l.text,l.h]),[['One',2],['ab',1],['cd',1]]);assert.deepEqual(plain[2],[]);
+  console.log('Study cards quote the book, drop page headers and read word lists.');
 }
 // Traps: solve each generated question by a second method, mostly by counting or simulating.
 {
