@@ -40,8 +40,9 @@ const studyPlan=()=>planWeeks ||= bookOrder.map((id,week)=>{
     ['Retry the questions on your review list',()=>go('Today')]
   ]};
 });
-const taskDone=(week,i)=>{const auto=studyPlan()[week].tasks[i][2];return auto?auto():!!learner.plan?.[week+'-'+i];};
-const weekDone=week=>studyPlan()[week].tasks.every((_,i)=>taskDone(week,i));
+const weekTasks=n=>[...studyPlan()[n].tasks,...(learner.ownTasks||[]).filter(t=>t.week===n).map(t=>[t.title,()=>openLibraryBook(t.book),null,t])];
+const taskDone=(week,i)=>{const [,,auto,own]=weekTasks(week)[i];return own?own.done:auto?auto():!!learner.plan?.[week+'-'+i];};
+const weekDone=week=>weekTasks(week).every((_,i)=>taskDone(week,i));
 const currentWeek=()=>studyPlan().findIndex((_,week)=>!weekDone(week));
 function learnTab(id){learningView=id;go('Learn');}
 function taskLink([title,action]){
@@ -52,15 +53,15 @@ function planView(){
   const now=currentWeek();
   main.append(element('h2','16-week plan'),element('p','One chapter a week, with practice, words, reading and official tests around it. Finish a week’s tasks before moving on. If your exam is sooner, do two weeks at a time.'));
   studyPlan().forEach((week,n)=>{
-    const box=element('details','','plan-week'),done=()=>week.tasks.filter((_,i)=>taskDone(n,i)).length;
+    const box=element('details','','plan-week'),done=()=>weekTasks(n).filter((_,i)=>taskDone(n,i)).length;
     box.open=n===now;
-    const count=element('small',done()+' of '+week.tasks.length+' done');
+    const count=element('small',done()+' of '+weekTasks(n).length+' done');
     const summary=element('summary');summary.append(element('b','Week '+(n+1)+': '+week.chapter.title),count);
     const list=element('ul');
-    week.tasks.forEach((task,i)=>{
+    weekTasks(n).forEach((task,i)=>{
       const row=element('li'),label=element('label'),tick=element('input');
       tick.type='checkbox';tick.checked=taskDone(n,i);tick.disabled=!!task[2];
-      tick.addEventListener('change',()=>{(learner.plan ||= {})[n+'-'+i]=tick.checked;save();count.textContent=done()+' of '+week.tasks.length+' done';});
+      tick.addEventListener('change',()=>{if(task[3])task[3].done=tick.checked;else (learner.plan ||= {})[n+'-'+i]=tick.checked;save();count.textContent=done()+' of '+weekTasks(n).length+' done';});
       label.append(tick,element('span',task[0]+(task[2]?' (ticks itself)':'')));
       row.append(label,taskLink(task));list.append(row);
     });
@@ -70,8 +71,8 @@ function planView(){
 function planCard(){
   const n=currentWeek(),card=element('section','','card'),actions=element('div','','actions');
   if(n<0){card.append(element('h2','You finished the 16-week plan'),button('See the plan',()=>learnTab('plan')));return card;}
-  const week=studyPlan()[n],i=week.tasks.findIndex((_,i)=>!taskDone(n,i)),[title,action]=week.tasks[i];
-  if(typeof action==='function')actions.append(button('Open this task',action,true));else actions.append(taskLink(week.tasks[i]));
+  const week=studyPlan()[n],i=weekTasks(n).findIndex((_,i)=>!taskDone(n,i)),[title,action]=weekTasks(n)[i];
+  if(typeof action==='function')actions.append(button('Open this task',action,true));else actions.append(taskLink(weekTasks(n)[i]));
   actions.append(button('See the 16-week plan',()=>learnTab('plan')));
   card.append(element('p','Week '+(n+1)+' of 16','label'),element('h2',week.chapter.title),element('p','Next: '+title+'.'),actions);
   return card;

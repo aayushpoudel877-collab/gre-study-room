@@ -34,6 +34,7 @@ const pages = new Map(await Promise.all([
   ['/book-verbal.js','text/javascript; charset=utf-8'],
   ['/long-reading.js','text/javascript; charset=utf-8'],
   ['/book.js','text/javascript; charset=utf-8'],
+  ['/library.js','text/javascript; charset=utf-8'],
   ['/mock-seven.js','text/javascript; charset=utf-8'],
   ['/strategy-notes.js','text/javascript; charset=utf-8'],
   ['/benchmarks.js','text/javascript; charset=utf-8'],
@@ -218,7 +219,7 @@ export const server=createServer(async (req,res)=>{
     return res.end(req.method==='HEAD'?undefined:page.body.subarray(start,end+1));
   }
   if (req.method==='GET' && page) {
-    res.writeHead(200,{'Content-Type':page.type,...(accessToken?{}:{'Cache-Control':'public, max-age=0, s-maxage=86400'}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+    res.writeHead(200,{'Content-Type':page.type,...(accessToken?{}:{'Cache-Control':'public, max-age=0, s-maxage=86400'}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; img-src blob:; frame-src blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
     res.end(page.body);
     return;
   }

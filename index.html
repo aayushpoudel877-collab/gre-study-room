@@ -386,6 +386,9 @@ button[aria-pressed=true]:not(.primary){color:var(--accent);background:var(--hig
 .exercise-list{list-style-position:inside}.exercise-list>li{padding:1.4rem 0 1.4rem 1.2rem;border-top:1px solid var(--line);border-left:4px solid transparent}.exercise-list>li.right{border-left-color:#29a366}
 .exercise-prompt{white-space:pre-line;font-size:1.08rem;margin-top:.3rem}.exercise-result p{margin-bottom:0}.exercise-result{margin-top:.8rem}.exercise-result:empty{display:none}
 blockquote{white-space:pre-line}
+.library-form{display:grid;gap:1rem;max-width:620px;margin-bottom:1.5rem}.library-form button{justify-self:start}.library-page label,.library-form label{display:grid;gap:.4rem}.library-page textarea,.library-form input,.library-form textarea{width:100%}
+ul.exercise-list{list-style:none}.library-frame{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;margin:1rem 0}.library-frame iframe{display:block;width:100%;height:80vh;border:0}.library-frame img{display:block;max-width:100%;margin:auto}.library-frame pre{margin:0;padding:1.2rem;white-space:pre-wrap;overflow-wrap:anywhere;max-height:80vh;overflow:auto}
+.library-mark{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-around;align-items:center;pointer-events:none;overflow:hidden}.library-mark span{transform:rotate(-24deg);font-size:clamp(1rem,3vw,1.8rem);font-weight:700;color:#777;opacity:.28;text-align:center;max-width:90%}
 .trap-intro{padding:clamp(1rem,4vw,2.5rem) 0 1rem}.trap-intro h1{max-width:18ch;margin:0}.trap-intro p{max-width:62ch;font-size:1.08rem}
 .trap-list{list-style:none;padding:0;margin:0}
 .trap-list li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 0 .85rem 1rem;border-bottom:1px solid var(--line);border-left:4px solid transparent}
@@ -447,6 +450,7 @@ blockquote{white-space:pre-line}
 <script src="./book-verbal.js"></script>
 <script src="./long-reading.js"></script>
 <script src="./book.js"></script>
+<script src="./library.js"></script>
 <script src="./personal.js"></script>
 <script src="./visual.js"></script>
 <script>
@@ -1516,7 +1520,7 @@ let courseQuery='';
 function learning(){
   main.append(element('h1','Learn'),element('p','Learn at your pace. Follow the 16-week plan, open the course book, or start with a beginner lesson.'));
   const toolbar=element('div','','library-controls');
-  for(const [id,label] of [['plan','16-week plan'],['book','Course book'],['foundations','Beginner lessons'],['notebook','My notebook'],['lessons','Short lessons'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
+  for(const [id,label] of [['plan','16-week plan'],['book','Course book'],['library','My library'],['foundations','Beginner lessons'],['notebook','My notebook'],['lessons','Short lessons'],['reference','Quick reference'],['vocabulary','Vocabulary cards'],['games','Games and breaks']]){
     const control=button(label,()=>{learningView=id;go('Learn')},id===learningView);
     control.setAttribute('aria-pressed',String(id===learningView));
     toolbar.append(control);
@@ -1526,6 +1530,7 @@ function learning(){
   if(learningView==='notebook') return notebookView();
   if(learningView==='plan') return planView();
   if(learningView==='book') return bookView();
+  if(learningView==='library') return libraryView();
   if(learningView==='foundations') return foundationIndex();
   if(learningView==='reference') return referenceView();
   if(learningView==='vocabulary') return vocabularyView();
